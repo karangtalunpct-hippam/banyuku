@@ -1,8 +1,4 @@
 /* =====================================================================
-   app.js : semua logika aplikasi HIPPAM Tirta Kencana
-   Bagian A berisi pengaturan (alamat GAS, tarif, DENDA, nomor WhatsApp).
-   ===================================================================== */
-/* =====================================================================
    BAGIAN A : PENGATURAN
    Semua data anggota, akun, dan BKU diambil dari server (Google Apps Script).
    Tidak ada data contoh atau sandi yang tertanam di file ini.
@@ -20,7 +16,7 @@ const ADMIN = 0;          // biaya admin bila ada pemakaian (contoh, sesuaikan)
 const HOTLINE_WA = '6285229355814'; // cadangan bila nomor Admin 2 / Admin 3 belum diisi
 const WA_ADMIN2 = '6281239957828';         // nomor WhatsApp Admin 2 (contoh: 6281234567890)
 const WA_ADMIN3 = '6285334101516';         // nomor WhatsApp Admin 3 (contoh: 6281234567890)
-const PER_HALAMAN = 10;
+const PER_HALAMAN = 38;   // 1 halaman = 38 baris, mengikuti buku kontrol (kuarto kecil 38 baris)
 /* ===== Daftar pilihan KETERANGAN transaksi BKU (silakan ubah, tambah, atau hapus baris) =====
    ket = teks yang muncul pada pilihan;  kat = kategori yang otomatis terpilih:
    Air | Operasional | Lainnya | Saldo Awal.  Daftar pemasukan dan pengeluaran dipisah.
@@ -90,6 +86,17 @@ const sukesGAS = r => !!r && (r.ok === true || r.success === true || r.sukses ==
 const tambahKred = d => Object.assign({}, d, kredAdmin ? { user:kredAdmin.user, password:kredAdmin.sandi } : {});
 
 // Ubah 1 anggota dari respons GAS (DataAnggota) ke format yang dipakai template
+/* 'yyyy-mm-dd' -> '20 Nov 2026' (panjang = true: '20 November 2026') */
+function tglBayarTeks(iso, panjang){
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const n = BULAN[Number(iso.slice(5, 7)) - 1] || '';
+  return Number(iso.slice(8, 10)) + ' ' + (panjang ? n : n.slice(0, 3)) + ' ' + iso.slice(0, 4);
+}
+/* tanggal hari ini (jam perangkat) dalam bentuk yyyy-mm-dd */
+function hariIni(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
 function adaptAnggota(g){
   const b = g.bulan || [];
   const ada = x => x.label === 'lunas' || x.label === 'kurang' || x.label === 'belum_bayar';
@@ -98,7 +105,8 @@ function adaptAnggota(g){
   return { id:g.id, nama:g.nama, awalJan:(b[0] && b[0].awal != null) ? b[0].awal : 0,
            awalBulan:b.map(x => x.awal == null ? null : x.awal),      // stan awal apa adanya dari sheet
            statusRaw:b.map(x => (x.status === undefined || x.status === null) ? '' : x.status), label:b.map(x => x.label),   // isi sel status (untuk validasi bendahara)
-           akhir:b.map(x => x.akhir === undefined ? null : x.akhir), rp:tagih, dibayar };
+           akhir:b.map(x => x.akhir === undefined ? null : x.akhir), rp:tagih, dibayar,
+           tgl:b.map(x => x.tgl ? String(x.tgl).slice(0, 10) : '') };          // tanggal pelunasan dari sheet LogBayar
 }
 // Ubah 1 baris dari respons GAS (DataPetugas / stan_list)
 function adaptStan(g){
@@ -109,8 +117,9 @@ function adaptStan(g){
 
 /* ---------- Fungsi bantu umum ---------- */
 const rp  = n => 'Rp ' + Number(n).toLocaleString('id-ID');
-const PETA_ESC = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
-const esc = s => String(s).replace(/[&<>"']/g, c => PETA_ESC[c]);   // amankan teks sebelum dimasukkan ke HTML
+const K_AMP = String.fromCharCode(38);   // karakter dan, dibuat lewat kode agar aman di Blogger
+const PETA_ESC = { '<':K_AMP + 'lt;', '>':K_AMP + 'gt;', '"':K_AMP + 'quot;', "'":K_AMP + '#39;' };
+const esc = s => String(s).split(K_AMP).join(K_AMP + 'amp;').replace(/[<>"']/g, c => PETA_ESC[c]);
 
 /* =====================================================================
    BAGIAN B : NAVIGASI LAYAR, LOGIN, LOGOUT
@@ -173,6 +182,7 @@ function pindahLayar(id){
 function aktifkanTab(layarId, tab){
   document.querySelectorAll(`#${layarId} .menu button`).forEach(b => b.classList.toggle('aktif', b.dataset.tab === tab));
   document.querySelectorAll(`#${layarId} .tab`).forEach(t => t.classList.toggle('aktif', t.dataset.tab === tab));
+  document.getElementById(layarId).dataset.tabAktif = tab;
   if (layarId === 'v-dash' && tab === 'pemakaian') animasiPemakaian();
 }
 document.querySelectorAll('.menu').forEach(menu => {
@@ -260,7 +270,7 @@ function bangunBulan(a, mode){      // mode: 'berjalan' (tahun kalender) | 'lalu
     const pakai = akhir - awal;
     const tarif = pakai > 0 ? tarifUntuk(a.id) : 0;
     const admin = pakai > 0 ? ADMIN : 0;
-    return { nama, tahun:a.tahun, awal, akhir, tarif, admin, tagihan: (a.rp && a.rp[i] != null) ? Number(a.rp[i]) : pakai * tarif + admin, dibayar: a.dibayar[i], dicatat: a.akhir[i] !== null, tgl:'',
+    return { nama, tahun:a.tahun, awal, akhir, tarif, admin, tagihan: (a.rp && a.rp[i] != null) ? Number(a.rp[i]) : pakai * tarif + admin, dibayar: a.dibayar[i], dicatat: a.akhir[i] !== null, tgl:(a.tgl && a.tgl[i]) || '',
              berjalan: mode === 'berjalan' && i === bulanBerjalan,                       // tagihan bulan berjalan sudah keluar (rilis tanggal 1)
              depan: mode === 'depan' || (mode === 'berjalan' && i > bulanBerjalan) };    // bulan depan belum ada tagihan
   });
@@ -295,21 +305,38 @@ const badge = s => `<span class="status ${s.kelas}">${s.teks}</span>`;
 function renderPemakaian(){
   const fmt = n => n.toLocaleString('id-ID', { maximumFractionDigits:1 });
   const thnObj = DATA.tahunan.filter(t => t.tahun === tahunPem)[0] || { bulan:DATA.bulan };
-  const baris = thnObj.bulan.filter(b => b.dicatat && !b.depan);   // bulan yang sudah dicatat dan sudah dirilis (bulan depan belum tampil)
-  const maks = baris.reduce((m, b) => Math.max(m, pakaiDari(b)), 0);
-  const mini = baris.reduce((m, b) => Math.min(m, pakaiDari(b)), Infinity);
-  document.getElementById('isi-pemakaian').innerHTML = baris.length ? baris.map(b => {
-    const p = pakaiDari(b), w = maks > 0 ? Math.max(p / maks * 100, p > 0 ? 4 : 0) : 0;
-    const tertinggi = baris.length > 1 && maks > mini && p === maks;   // hanya bila ada variasi antar bulan
-    return `<div class="pk-item${b.berjalan ? ' pk-ini' : ''}${tertinggi ? ' pk-max' : ''}">
-      <div class="pk-atas"><b class="pk-bulan">${b.nama}${tagBulanIni(b)}${tertinggi ? ' <span class="tag-tertinggi">tertinggi</span>' : ''}</b>
-        <span class="pk-m3">${fmt(p)} <span>m³</span></span></div>
-      <div class="pk-bar" role="progressbar" aria-label="Pemakaian ${b.nama}" aria-valuemin="0" aria-valuemax="${maks}" aria-valuenow="${p}"><i data-w="${w.toFixed(1)}"></i></div>
-      <div class="pk-meter"><span>Meter awal <b>${b.awal}</b></span><span>Meter akhir <b>${b.akhir}</b></span></div>
-    </div>`;
-  }).join('') : '<div class="kosong pk-kosong">Belum ada data pemakaian.</div>';
+  const semua = thnObj.bulan.slice(0, 12);
+  const ada = b => b && b.dicatat && !b.depan;                       // bulan yang sudah dicatat dan sudah dirilis
+  const baris = semua.filter(ada);
+  const nilai = baris.map(pakaiDari);
+  const maks = nilai.reduce((m, p) => Math.max(m, p), 0);
+  const mini = nilai.reduce((m, p) => Math.min(m, p), Infinity);
+  const adaMaks = baris.length > 1 && maks > mini;                  // tandai tertinggi hanya bila ada variasi
+  const box = document.getElementById('isi-pemakaian');
+  box.innerHTML = baris.length ? `<div class="pg-kolom" role="list">${semua.map((b, i) => {
+      const ok = ada(b), p = ok ? pakaiDari(b) : 0;
+      const h = ok ? (maks > 0 ? Math.max(p / maks * 100, p > 0 ? 4 : 0) : 0) : 3;
+      const kls = !ok ? 'kosong' : (b.berjalan ? 'ini' : '') + (adaMaks && p === maks ? ' maks' : '');
+      return `<button type="button" class="pg-bar ${kls}" role="listitem" data-i="${i}" ${ok ? '' : 'disabled'} aria-label="${b.nama}: ${ok ? fmt(p) + ' meter kubik' : 'belum ada data'}">
+        <span class="pg-nilai">${ok ? fmt(p) : ''}</span><span class="pg-batang" data-h="${h.toFixed(1)}"></span><span class="pg-bulan">${String(b.nama).slice(0, 3)}</span></button>`;
+    }).join('')}</div>
+    <div class="pg-info" id="pg-info" aria-live="polite"></div>
+    <div class="pg-legenda"><span><i style="background:#0A63C9"></i>Pemakaian</span><span><i style="background:#17A672"></i>Bulan ini</span><span><i style="background:#E08A00"></i>Tertinggi</span></div>`
+    : '<div class="kosong pk-kosong">Belum ada data pemakaian.</div>';
+  const info = document.getElementById('pg-info');
+  const pilih = i => {
+    const b = semua[i]; if (!ada(b)) return;
+    box.querySelectorAll('.pg-bar').forEach(x => x.classList.toggle('pilih', Number(x.dataset.i) === i));
+    info.innerHTML = `<b>${b.nama} ${b.tahun || tahunPem}</b>: ${fmt(pakaiDari(b))} m³ <span style="color:#4D6586">(meter ${b.awal} → ${b.akhir})</span>`;
+  };
+  if (info) {
+    box.querySelectorAll('.pg-bar:not([disabled])').forEach(x => x.addEventListener('click', () => pilih(Number(x.dataset.i))));
+    const terakhir = semua.map(ada).lastIndexOf(true);
+    const ib = semua.findIndex(b => b && b.berjalan && ada(b));
+    pilih(ib >= 0 ? ib : terakhir);
+  }
   animasiPemakaian();
-  const total = baris.reduce((s, b) => s + pakaiDari(b), 0);
+  const total = nilai.reduce((s, p) => s + p, 0);
   const rata = baris.length ? total / baris.length : 0;
   document.getElementById('pem-total').innerHTML = `${fmt(total)} <span>m³</span>`;
   document.getElementById('pem-total-ket').textContent = baris.length ? `dalam ${baris.length} bulan terakhir` : 'belum ada data';
@@ -318,11 +345,11 @@ function renderPemakaian(){
     .map(y => `<option value="${y}"${y === tahunPem ? ' selected' : ''}>Tahun ${y}</option>`).join('');
 }
 document.getElementById('pem-tahun').addEventListener('change', e => { tahunPem = Number(e.target.value); renderPemakaian(); });
-function animasiPemakaian(){      // bar terisi bertahap (efek loading); dipanggil saat render dan saat tab dibuka
-  const bar = [...document.querySelectorAll('#isi-pemakaian .pk-bar i')];
-  bar.forEach(i => { i.style.transition = 'none'; i.style.width = '0'; });
+function animasiPemakaian(){      // batang tumbuh bertahap; dipanggil saat render dan saat tab dibuka
+  const bar = [...document.querySelectorAll('#isi-pemakaian .pg-batang')];
+  bar.forEach(i => { i.style.transition = 'none'; i.style.height = '0'; });
   void document.body.offsetWidth;
-  bar.forEach(i => { i.style.transition = ''; i.style.width = i.dataset.w + '%'; });
+  bar.forEach(i => { i.style.transition = ''; i.style.height = i.dataset.h + '%'; });
 }
 const IK_CEK = '<path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.8 7.2 19.4 5.8z"/>';
 const IK_AWAS = '<path d="M12 2 1 21h22zM11 9h2v6h-2zm0 7h2v2h-2z"/>';
@@ -348,9 +375,10 @@ function renderRingkas(){
   const ini = DATA.bulan[bulanBerjalan];
   const daftar = tunggakanList();
   const total = daftar.reduce((s, b) => s + jumlahBayar(b), 0);
+  const rd = document.getElementById('ringkas-dua'); if (rd) rd.classList.toggle('ok', total === 0);   // border atas: hijau = lunas, oranye = ada tunggakan
   const el = id => document.getElementById(id);
   el('ringkas-bayar').classList.toggle('ok', total === 0);
-  el('ringkas-periode').textContent = 'Ringkasan ' + BULAN[bulanBerjalan] + ' ' + new Date().getFullYear();
+  document.querySelectorAll('.rg-bln').forEach(e => { e.textContent = BULAN[bulanBerjalan]; });
   el('ringkas-badge').textContent = total === 0 ? 'Lunas' : 'Belum Lunas';
   const adaPakai = !!(ini && ini.dicatat);
   el('rg-pakai').innerHTML = adaPakai ? `${angka(pakaiDari(ini))} <span>m³</span>` : '—';
@@ -358,14 +386,28 @@ function renderRingkas(){
   else if (adaPakai && pakaiDari(ini) === 0){ el('rg-tagihan').textContent = rp(0); el('rg-tagihan-ket').textContent = 'Tidak ada pemakaian'; }
   else { el('rg-tagihan').textContent = '—'; el('rg-tagihan-ket').textContent = 'Belum ada tagihan'; }
   el('rg-tunggakan').textContent = rp(total);
-  el('rg-tunggakan-ket').textContent = total === 0 ? 'Tidak ada tunggakan' : daftar.length + ' bulan belum lunas';
-  el('rg-lihat').style.display = total === 0 ? 'none' : '';
+  el('rg-tunggakan-ket').textContent = total === 0 ? 'Tidak ada tunggakan. Terima kasih telah tepat waktu!' : daftar.length + ' bulan belum lunas' + (daftar.some(b => b.berjalan) ? ' · termasuk bulan berjalan' : '');
+  el('rg-lihat').textContent = total === 0 ? 'Lihat struk pembayaran' : 'Lihat status pembayaran';   // belum lunas -> menu Status; lunas -> menu Struk
+  const bs = document.querySelector('#v-dash .menu button[data-tab="status"]');
+  if (bs) bs.classList.toggle('ada-tunggakan', total > 0);      // titik merah di menu Status
 }
 
 function gulirKePanel(){            // HP: nav menu di bawah layar, jadi tampilkan awal konten tab
   if (!window.matchMedia('(max-width:768px)').matches) return;
   const panel = document.querySelector('#v-dash .panel');
   window.scrollTo({ top: Math.max(panel.getBoundingClientRect().top + window.scrollY - 10, 0), behavior:'smooth' });
+}
+function ringkasLihat(){            // tombol di kartu total tagihan: belum lunas -> Status, lunas -> Struk
+  if (tunggakanList().length) bukaTunggakan(); else bukaStrukTerbaru();
+}
+function bukaStrukTerbaru(){        // pilih struk bulan berjalan bila lunas, selain itu bulan lunas terakhir
+  const lunas = i => { const b = DATA.bulan[i]; return !!b && !b.depan && statusDari(b).kelas === 'lunas'; };
+  let pilih = -1;
+  if (lunas(bulanBerjalan)) pilih = bulanBerjalan;
+  else { for (let i = Math.min(bulanBerjalan, DATA.bulan.length - 1); i >= 0; i--) if (lunas(i)){ pilih = i; break; } }
+  if (pilih >= 0) document.getElementById('pilih-bulan-struk').value = String(pilih);
+  aktifkanTab('v-dash', 'struk'); renderStruk(); gulirKePanel();
+  if (pilih < 0) tampilToast('Belum ada struk berstatus Lunas.');
 }
 function bukaTunggakan(){           // ketuk kotak "Total tunggakan" -> menu Status, hanya yang belum bayar
   filterStatus = 'belum'; filterAwalDiatur = true;
@@ -379,9 +421,8 @@ function renderStatus(){
   const daftarT = tunggakanList();
   const total = daftarT.reduce((s, b) => s + jumlahBayar(b), 0);
   const totalDenda = daftarT.reduce((s, b) => s + dendaDari(b), 0);
-  const bayar = semuaBulan().filter(b => b.dibayar > 0);
-  const terakhir = bayar.length ? (bayar[bayar.length - 1].tgl || '-') : '-';
-  const ketTgl = terakhir !== '-' ? ' · Pembayaran terakhir: ' + terakhir : '';
+  const bertgl = semuaBulan().filter(b => b.tgl).map(b => b.tgl).sort();       // tanggal pelunasan dari LogBayar
+  const ketTgl = bertgl.length ? ' · Pembayaran terakhir: ' + tglBayarTeks(bertgl[bertgl.length - 1]) : '';
   if (!daftarT.length) setKartu('kartu-status', 'hijau', IK_CEK, 'Status Anda saat ini', 'Lunas', 'Semua tagihan sudah lunas.' + ketTgl);
   else setKartu('kartu-status', 'jingga', IK_AWAS, 'Status Anda saat ini', daftarT.length + ' bulan belum lunas', 'Total yang harus dibayar: ' + rp(total) + ketTgl);
 
@@ -411,7 +452,7 @@ function renderStatus(){
   const rincian = b => {
     const t = tunggakanDari(b), d = dendaDari(b);
     let h = `<div class="rin-t">Tagihan <b>${rp(b.tagihan)}</b></div>`;
-    if (t <= 0) h += '<div class="rin-ket ok">Sudah dibayar penuh</div>';
+    if (t <= 0) h += '<div class="rin-ket ok">Sudah dibayar penuh' + (b.tgl ? ' · ' + tglBayarTeks(b.tgl) : '') + '</div>';
     else if (b.dibayar > 0){
       const pct = Math.min(Math.round(b.dibayar / b.tagihan * 100), 100);
       h += `<div class="rin-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>` +
@@ -488,6 +529,7 @@ function renderStruk(){
     <div class="baris total"><span>TOTAL BAYAR</span><b>${rp(b.tagihan)}</b></div>
     <div class="baris"><span>Terbilang</span><b><i>${terbilangRp(b.tagihan)}</i></b></div>
     <div class="baris"><span>Status</span><b>${s.teks.toUpperCase()}</b></div>
+    ${lunas && b.tgl ? '<div class="baris"><span>Tgl Bayar</span><b>' + tglBayarTeks(b.tgl, true) + '</b></div>' : ''}
     ${lunas ? '<div class="qr"><div class="qr-kotak" id="qr-kotak"></div><small>Scan QR Code untuk verifikasi keabsahan</small></div>' : ''}
     <div class="baris"><span>Tgl Cetak</span><b>${tglCetak}</b></div>
     <hr>
@@ -625,6 +667,13 @@ function renderKartu(){
   document.getElementById('txtNamaAktif').textContent = DATA.nama;
   buatQR(document.getElementById('kartu-qr'), 'HIPPAM TIRTA KENCANA|' + DATA.id, 168,
          { colorDark:'#0f172a', colorLight:'#ffffff' }, DATA.id);
+  document.getElementById('akun-avatar').textContent = (String(DATA.nama || '?').trim().charAt(0) || '?').toUpperCase();
+  document.getElementById('akun-nama').textContent = DATA.nama;
+  document.getElementById('akun-id').textContent = DATA.id;
+  document.getElementById('akun-tarif').textContent = rp(tarifUntuk(DATA.id));
+  const adaAdmin = ADMIN > 0;
+  document.getElementById('akun-admin-baris').hidden = !adaAdmin;
+  if (adaAdmin){ document.getElementById('akun-admin').textContent = rp(ADMIN) + ' / bulan'; document.getElementById('akun-admin-ket').textContent = ' + biaya admin'; }
 }
 /* Membuat QR di dalam elemen. Bila pustaka QR belum termuat, dicoba dimuat dari CDN cadangan;
    bila tetap gagal, elemen berisi teks cadangan (bukan kosong). */
@@ -644,6 +693,7 @@ function buatQR(kotak, teks, ukuran, warna, cadangan){
 function cetakKartuPNG(){
   const el = document.getElementById('printCard');
   if (!el) return;
+  const kt = document.querySelector('[data-lipat="kartu"]'); if (kt && kt.getAttribute('aria-expanded') !== 'true') bukaLipat('kartu', true);   // kartu harus tampil agar bisa diambil gambarnya
   if (typeof html2canvas !== 'undefined'){
     html2canvas(el, { scale:3, useCORS:true, backgroundColor:null }).then(function(canvas){
       const a = document.createElement('a');
@@ -689,6 +739,22 @@ document.getElementById('form-pin').addEventListener('submit', async e => {
   form.reset(); bukaFormPin(false);   // tutup formulir, pesan sukses tetap terlihat
 });
 
+
+/* Menu Akun: bagian dilipat (accordion). Kartu terbuka otomatis saat diunduh/dicetak. */
+function bukaLipat(nama, buka){
+  document.querySelectorAll('#v-dash [data-lipat]').forEach(h => {
+    const on = !!buka && h.dataset.lipat === nama;
+    h.setAttribute('aria-expanded', String(on));
+    const isi = document.getElementById('lipat-' + h.dataset.lipat); if (isi) isi.classList.toggle('tutup', !on);
+    const kotak = h.closest('.akun-lipat'); if (kotak) kotak.classList.toggle('terbuka', on);
+  });
+}
+document.querySelectorAll('#v-dash [data-lipat]').forEach(h => {
+  const toggle = () => bukaLipat(h.dataset.lipat, h.getAttribute('aria-expanded') !== 'true');
+  h.addEventListener('click', toggle);
+  h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); } });
+});
+
 /* Menu Akun: formulir ubah password tersembunyi sampai tombol "Ubah Password" ditekan */
 function bukaFormPin(buka){
   const form = document.getElementById('form-pin'), tombol = document.getElementById('btn-buka-pin');
@@ -718,6 +784,8 @@ async function mulaiCatat(role){
   ANGGOTA = (r.data || []).map(adaptStan).filter(a => petugas.cocok(a.id));   // hanya area petugas ini
   halamanCatat = 1;
   Object.keys(draft).forEach(k => delete draft[k]);
+  filterCat = 'semua';
+  const dipulihkan = pulihkanDraf();   // draf yang belum terkirim (mis. sinyal putus / halaman tertutup)
   document.getElementById('nama-admin').textContent = (kredAdmin && kredAdmin.nama) || petugas.nama;   // nama dari sheet UserAdmin
   document.getElementById('area-admin').textContent = 'Area: ' + petugas.area + (tahunCatat !== new Date().getFullYear() ? ' · Tahun ' + tahunCatat : '');
   perbaruiIkonCatat();
@@ -733,6 +801,7 @@ async function mulaiCatat(role){
   renderRekapCatat();
   perbaruiStatus();
   pindahLayar('v-catat');
+  if (dipulihkan) tampilToast(dipulihkan + ' isian draf dipulihkan');
 }
 
 function akhirDari(a, m, pakaiDraft){
@@ -760,7 +829,8 @@ function hitung(a, m, pakaiDraft){
 
 function daftarTampil(){
   const q = (document.getElementById('cari-anggota').value || '').trim().toLowerCase();
-  return q ? ANGGOTA.filter(a => a.id.toLowerCase().includes(q) || a.nama.toLowerCase().includes(q)) : ANGGOTA;
+  const dasar = q ? ANGGOTA.filter(a => a.id.toLowerCase().includes(q) || a.nama.toLowerCase().includes(q)) : ANGGOTA;
+  return filterCat === 'semua' ? dasar : dasar.filter(a => cocokFilter(a, bulanInput()));   // filter Belum dicatat / Sudah / Perlu dicek
 }
 const totalHalaman = () => Math.max(1, Math.ceil(daftarTampil().length / PER_HALAMAN));
 function perbaruiIkonCatat(){
@@ -805,6 +875,111 @@ document.getElementById('pc-daftar').addEventListener('click', e => {      // ke
 });
 const bulanInput = () => Number(document.getElementById('bulan-input').value);
 
+
+/* ---- Tampilan HP: daftar cepat "salin dari buku catatan" (satu baris per anggota, Enter = kolom berikutnya) ---- */
+let filterCat = 'semua';
+const KUNCI_DRAF = () => 'hippam_draf_' + (petugas ? petugas.nama : '') + '_' + tahunCatat;
+function simpanDrafLokal(){
+  try{ if (Object.keys(draft).length) localStorage.setItem(KUNCI_DRAF(), JSON.stringify(draft)); else localStorage.removeItem(KUNCI_DRAF()); }catch(e){}
+}
+function pulihkanDraf(){
+  try{
+    const t = JSON.parse(localStorage.getItem(KUNCI_DRAF()) || '{}'); let n = 0;
+    Object.keys(t).forEach(k => {
+      const [id, m] = k.split('|'), a = ANGGOTA.find(x => x.id === id);
+      if (!a || !/^\d{0,6}$/.test(String(t[k]))) return;
+      const simpan = a.akhir[Number(m)] === null ? '' : String(a.akhir[Number(m)]);
+      if (String(t[k]) !== simpan){ draft[k] = String(t[k]); n++; }
+    });
+    return n;
+  }catch(e){ return 0; }
+}
+function rataPakai(a, m){            // rata-rata pemakaian maks. 3 bulan sebelumnya yang sudah tercatat
+  const v = [];
+  for (let k = m - 1; k >= 0 && v.length < 3; k--){ const h = hitung(a, k, false); if (h.volume !== null && !h.salah) v.push(h.volume); }
+  return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null;
+}
+function cekCat(a, m){               // s: belum | ok | draf | cek (t: salah | waspada)
+  const h = hitung(a, m, true);
+  if (h.akhir === null) return { s:'belum', h };
+  if (h.salah) return { s:'cek', t:'salah', h, pesan:'Lebih kecil dari stan awal, periksa lagi' };
+  const r = rataPakai(a, m), rs = r === null ? '' : r.toFixed(1).replace('.', ',');
+  if (r !== null && r > 0 && h.volume > r * 2.5 && h.volume > 5) return { s:'cek', t:'waspada', h, pesan:`${h.volume} m³ · jauh di atas rata-rata ${rs} m³. Salah ketik atau bocor?` };
+  if (h.volume === 0 && r !== null && r > 0) return { s:'cek', t:'waspada', h, pesan:'0 m³ · pastikan meter memang tidak bergerak' };
+  const draf = kunci(a, m) in draft;
+  return { s: draf ? 'draf' : 'ok', h, pesan: `${h.volume} m³` + (h.harga !== null ? ' · ' + rp(h.harga) : '') + (draf ? '' : ' · tersimpan') };
+}
+const kelasCat = c => c.s === 'cek' ? c.t : c.s;
+function cocokFilter(a, m){
+  const s = cekCat(a, m).s;
+  return filterCat === 'semua' || (filterCat === 'belum' ? s === 'belum' : filterCat === 'cek' ? s === 'cek' : s !== 'belum');
+}
+function renderDaftarCepat(){              // membangun ulang daftar baris
+  const box = document.getElementById('kartu-catat'); if (!box) return;
+  const m = bulanInput();
+  if (halamanCatat > totalHalaman()) halamanCatat = totalHalaman();
+  const mulai = (halamanCatat - 1) * PER_HALAMAN, L = daftarTampil().slice(mulai, mulai + PER_HALAMAN);
+  box.innerHTML = L.length ? `<div class="kc-list">${L.map(a => {
+    const c = cekCat(a, m), k = kunci(a, m);
+    const nilai = k in draft ? draft[k] : (a.akhir[m] === null ? '' : a.akhir[m]);
+    return `<div class="kc-r ${kelasCat(c)}" data-id="${esc(a.id)}"><span class="kc-no">${ANGGOTA.indexOf(a) + 1}</span><span class="kc-nm">${esc(a.nama)}</span>
+      <input type="text" inputmode="numeric" enterkeyhint="next" maxlength="6" placeholder="isi" autocomplete="off" aria-label="Stan akhir ${esc(a.id)}" value="${esc(nilai)}">
+      <span class="kc-sub">${esc(a.id)} · awal <b>${esc(String(c.h.awal).padStart(6, '0'))}</b></span><span class="kc-info">${esc(c.pesan || '')}</span></div>`;
+  }).join('')}</div>` : '<div class="kc-list"><div class="kc-kosong">Tidak ada anggota pada filter/pencarian ini.</div></div>';
+  segarKartuRingan();
+}
+function segarKartuRingan(){        // progres, filter, dan bar simpan (tanpa membangun ulang baris, agar fokus keyboard tetap)
+  const chips = document.getElementById('chip-cat'); if (!chips) return;
+  const m = bulanInput();
+  const cnt = f => ANGGOTA.filter(x => { const s = cekCat(x, m).s; return f === 'semua' || (f === 'belum' ? s === 'belum' : f === 'cek' ? s === 'cek' : s !== 'belum'); }).length;
+  chips.innerHTML = [['semua','Semua'],['belum','Belum dicatat'],['sudah','Sudah'],['cek','Perlu dicek']]
+    .map(([f, l]) => `<button type="button" class="kc-chip${filterCat === f ? ' on' : ''}" data-f="${f}">${l} (${cnt(f)})</button>`).join('');
+  const tot = ANGGOTA.length, sdh = tot - ANGGOTA.filter(a => hitung(a, m, true).akhir === null).length;
+  document.getElementById('kc-prog-teks').textContent = `${BULAN[m]}: ${sdh} dari ${tot} anggota sudah dicatat`;
+  document.getElementById('kc-prog-isi').style.width = (tot ? sdh / tot * 100 : 0) + '%';
+  document.getElementById('kc-prog').classList.toggle('selesai', tot > 0 && sdh === tot);
+  const n = Object.keys(draft).length, salah = jumlahSalah();
+  const sb = document.getElementById('sb-simpan'), sbar = document.getElementById('simpan-bar-cat');
+  sbar.classList.toggle('tunda', n > 0); sbar.classList.toggle('aman', n === 0);
+  sb.textContent = `Simpan (${n})`; sb.disabled = !n || salah > 0;
+  document.getElementById('sb-ket').textContent = !n ? '✓ Semua data sudah tersimpan di server' : (salah ? `${salah} stan salah, perbaiki dulu` : `⚠ ${n} data BELUM terkirim. Tekan Simpan`);
+}
+function setDraftAkhir(a, m, teks){
+  const tersimpan = a.akhir[m] === null ? '' : String(a.akhir[m]);
+  if (teks === tersimpan) delete draft[kunci(a, m)]; else draft[kunci(a, m)] = teks;
+}
+(function(){
+  const box = document.getElementById('kartu-catat');
+  box.addEventListener('input', e => {
+    const inp = e.target.closest('input'); if (!inp) return;
+    inp.value = inp.value.replace(/\D/g, '').slice(0, 6);
+    const row = inp.closest('.kc-r'), a = ANGGOTA.find(x => x.id === row.dataset.id), m = bulanInput();
+    setDraftAkhir(a, m, inp.value);
+    const c = cekCat(a, m);
+    row.className = 'kc-r fok ' + kelasCat(c);
+    row.querySelector('.kc-info').textContent = c.pesan || '';
+    const tr = document.querySelector('#isi-input tr[data-id="' + a.id.replace(/"/g, '') + '"]'); if (tr) isiBarisHitung(tr);
+    perbaruiTotalArea(); perbaruiStatus(); segarKartuRingan();
+  });
+  box.addEventListener('keydown', e => {       // Enter = ke kolom kosong berikutnya
+    if (e.key !== 'Enter' || !e.target.closest('input')) return;
+    e.preventDefault();
+    const semua = [...box.querySelectorAll('input')], k = semua.indexOf(e.target);
+    const nx = semua.slice(k + 1).find(x => x.value === '') || semua[k + 1];
+    if (nx){ nx.focus(); nx.scrollIntoView({ block:'center', behavior:'smooth' }); }
+    else if (halamanCatat < totalHalaman()){          // baris terakhir halaman: lanjut ke halaman berikutnya
+      halamanCatat++; renderInput();
+      const ins = [...box.querySelectorAll('input')], f = ins.find(x => x.value === '') || ins[0];
+      if (f){ f.focus(); window.scrollTo({ top:0 }); }
+    } else e.target.blur();
+  });
+  box.addEventListener('focusin', e => {
+    box.querySelectorAll('.kc-r.fok').forEach(x => x.classList.remove('fok'));
+    const r = e.target.closest('.kc-r'); if (r) r.classList.add('fok');
+  });
+  document.getElementById('chip-cat').addEventListener('click', e => { const f = e.target.dataset.f; if (f){ filterCat = f; halamanCatat = 1; renderInput(); } });
+  document.getElementById('sb-simpan').addEventListener('click', () => document.getElementById('btn-simpan').click());
+})();
 function isiBarisHitung(tr){
   const a = ANGGOTA.find(x => x.id === tr.dataset.id);
   const m = bulanInput();
@@ -850,10 +1025,12 @@ function renderInput(){
     }).join('');
     tbody.querySelectorAll('tr').forEach(isiBarisHitung);
   }
-  document.getElementById('info-halaman').textContent = `Halaman ${halamanCatat} dari ${totalHalaman()}`;
+  const jml = daftarTampil().length, awalBaris = jml ? mulai + 1 : 0, akhirBaris = Math.min(mulai + PER_HALAMAN, jml);
+  document.getElementById('info-halaman').textContent = `Halaman ${halamanCatat} dari ${totalHalaman()} · baris ${awalBaris}-${akhirBaris} dari ${jml}`;
   document.getElementById('btn-prev').disabled = halamanCatat <= 1;
   document.getElementById('btn-next').disabled = halamanCatat >= totalHalaman();
   perbaruiTotalArea();
+  renderDaftarCepat();
 }
 
 // Stan akhir: hanya angka, maksimal 6 digit
@@ -870,6 +1047,7 @@ document.getElementById('isi-input').addEventListener('input', e => {
   isiBarisHitung(tr);
   perbaruiTotalArea();
   perbaruiStatus();
+  segarKartuRingan();
 });
 // Enter = pindah ke kolom stan akhir berikutnya
 document.getElementById('isi-input').addEventListener('keydown', e => {
@@ -891,7 +1069,7 @@ document.getElementById('isi-input').addEventListener('click', e => {
   delete draft[kunci(a, bulanInput())];
   const nilai = a.akhir[bulanInput()];
   tr.querySelector('.in-akhir').value = nilai === null ? '' : nilai;
-  isiBarisHitung(tr); perbaruiTotalArea(); perbaruiStatus();
+  isiBarisHitung(tr); perbaruiTotalArea(); perbaruiStatus(); renderDaftarCepat();
 });
 document.getElementById('btn-refresh').addEventListener('click', () => {
   if (Object.keys(draft).length && !confirm('Buang perubahan yang belum disimpan dan muat ulang data?')) return;
@@ -915,6 +1093,7 @@ function setStatus(kelas, teks){
   el.textContent = teks;
 }
 function perbaruiStatus(){
+  simpanDrafLokal();
   const n = Object.keys(draft).length;
   if (n === 0){ setStatus('warn', '⚠️ Belum ada nilai stan akhir yang diisi/diubah'); return; }
   const salah = jumlahSalah();
@@ -944,6 +1123,7 @@ document.getElementById('btn-simpan').addEventListener('click', async () => {
     ANGGOTA.find(x => x.id === id).akhir[Number(m)] = draft[k] === '' ? null : Number(draft[k]);
     delete draft[k];
   });
+  simpanDrafLokal();   // draf lokal ikut dibersihkan setelah terkirim
   renderInput();
   renderRekapCatat();
   setStatus('ok', `✅ ${n} perubahan berhasil disimpan`);
@@ -1055,6 +1235,7 @@ function cetakHalaman(zona, pdf){
     if (document.getElementById('btn-struk-cetak').disabled){ tampilToast('Struk hanya bisa dicetak setelah status Lunas.'); return; }
     nama = `Struk_${BULAN[Number(document.getElementById('pilih-bulan-struk').value)]}_${thn}_${DATA.id}`;
   } else if (zona === 'kartu'){
+    const kt = document.querySelector('[data-lipat="kartu"]'); if (kt && kt.getAttribute('aria-expanded') !== 'true') bukaLipat('kartu', true);
     nama = `Kartu_Anggota_${DATA.id}`;
   } else if (zona === 'rekap-anggota'){
     nama = `Rekap_Tahunan_${tahunRekap}_${DATA.id}`;
@@ -1425,7 +1606,7 @@ const BYR_PER_HAL = 15;
 let byrHal = 1, byrDaftar = [];
 function selBayar(a, m){          // isi sel apa adanya + kelas warna + apakah bisa diketuk
   const nilai = a.statusRaw ? a.statusRaw[m] : '', lab = a.label ? a.label[m] : 'belum_ada';
-  if (lab === 'lunas') return { teks:'1', kls:'ok', klik:false };
+  if (lab === 'lunas') return { teks:'1', kls:'ok', klik:false, judul:(a.tgl && a.tgl[m]) ? 'Dibayar ' + tglBayarTeks(a.tgl[m]) : '' };
   if (lab === 'belum_bayar') return { teks:angka(nilai), kls:'belum', klik:true };
   if (lab === 'kurang') return { teks:angka(nilai), kls:'kurang', klik:true };
   if (String(nilai).trim() === '-') return { teks:'-', kls:'nol', klik:false };
@@ -1444,7 +1625,7 @@ function renderBayar(){
   document.getElementById('byr-isi').innerHTML = byrDaftar.length
     ? byrDaftar.slice(mulai, mulai + BYR_PER_HAL).map((a, i) => `<tr><td><b>${esc(a.id)}</b><small class="byr-nama">${esc(a.nama)}</small></td><td>${esc(a.nama)}</td>${
         BULAN.map((n, m) => { const c = selBayar(a, m);
-          return `<td class="c byr-sel ${c.kls}"${c.klik ? ` data-i="${mulai + i}" data-m="${m}" role="button" tabindex="0" title="Ketuk untuk menandai Lunas"` : ''}>${c.teks}</td>`; }).join('')}</tr>`).join('')
+          return `<td class="c byr-sel ${c.kls}"${c.klik ? ` data-i="${mulai + i}" data-m="${m}" role="button" tabindex="0" title="Ketuk untuk menandai Lunas"` : (c.judul ? ` title="${c.judul}"` : '')}>${c.teks}</td>`; }).join('')}</tr>`).join('')
     : `<tr><td colspan="14" class="kosong">Tidak ada anggota yang cocok.</td></tr>`;
   document.getElementById('byr-info').textContent = `Halaman ${byrHal} dari ${halaman} · ${byrDaftar.length} anggota`;
   document.getElementById('byr-prev').disabled = byrHal <= 1;
@@ -1463,13 +1644,16 @@ document.getElementById('byr-isi').addEventListener('keydown', e => { if (e.key 
 
 function konfirmasiLunas(a, m){
   if (!a) return;
+  const maksTgl = hariIni(), minTgl = tahunBend + '-' + String(m + 1).padStart(2, '0') + '-01';   // tidak boleh sebelum tagihan terbit / melewati hari ini
+  const awalTgl = maksTgl < minTgl ? minTgl : maksTgl;
   const baris = (k, v) => `<div class="baris-detail"><span>${k}</span><b>${v}</b></div>`;
   const modal = document.getElementById('modal-bend');
   document.getElementById('modal-judul').textContent = 'Tandai Lunas';
   document.getElementById('modal-badan').innerHTML =
     baris('ID Anggota', esc(a.id)) + baris('Nama', esc(a.nama)) + baris('Bulan', BULAN[m] + ' ' + tahunBend) +
     baris('Tagihan', rp(a.rp[m])) + baris('Isi sel sekarang', angka(a.statusRaw[m])) +
-    `<p class="byr-peringatan">Sel status di sheet DataAnggota akan diganti menjadi <b>1</b> (Lunas). Rumus atau angka cicilan di sel itu ikut tergantikan.</p>
+    `<div class="isian-tgl"><label for="byr-tgl">Tanggal bayar</label><input id="byr-tgl" max="${maksTgl}" min="${minTgl}" type="date" value="${awalTgl}"/></div>
+     <p class="byr-peringatan">Sel status di sheet DataAnggota akan diganti menjadi <b>1</b> (Lunas) dan tanggal bayar dicatat di sheet LogBayar. Rumus atau angka cicilan di sel itu ikut tergantikan.</p>
      <p class="pesan-modal" id="byr-pesan"></p>
      <div class="aksi"><button class="btn garis" id="byr-batal" type="button">Batal</button><button class="btn hijau" id="byr-ya" type="button">Ya, tandai Lunas</button></div>`;
   modal.classList.add('konfirmasi'); modal.classList.add('tampil');
@@ -1477,15 +1661,21 @@ function konfirmasiLunas(a, m){
   document.getElementById('byr-ya').onclick = async () => {
     const ya = document.getElementById('byr-ya'), pesan = document.getElementById('byr-pesan');
     if (!URL_BASE_ANGGOTA){ pesan.textContent = 'URL_BASE_ANGGOTA belum diisi.'; return; }
+    const tgl = document.getElementById('byr-tgl').value;
+    if (!tgl || tgl < minTgl || tgl > maksTgl){ pesan.textContent = 'Isi tanggal bayar yang valid (tidak boleh melewati hari ini).'; return; }
     ya.disabled = true; pesan.textContent = 'Menyimpan ke sheet...';
+    let peringatan = '';
     try{
-      const r = await panggilGAS(URL_BASE_ANGGOTA, tambahKred({ action:'set_status', id:a.id, bulan:m, tahun:tahunBend }));
+      const r = await panggilGAS(URL_BASE_ANGGOTA, tambahKred({ action:'set_status', id:a.id, bulan:m, tahun:tahunBend, tgl:tgl }));
       if (!sukesGAS(r)){ pesan.textContent = (r && r.error) || 'Server menolak perubahan.'; ya.disabled = false; return; }
+      if (r && r.peringatan) peringatan = r.peringatan;
     }catch(err){ pesan.textContent = (err && err.message) || 'Server tidak terjangkau.'; ya.disabled = false; return; }
     a.statusRaw[m] = 1; a.label[m] = 'lunas'; a.dibayar[m] = a.rp[m];       // perbarui tampilan setelah server sukses
+    if (!a.tgl) a.tgl = Array(12).fill('');
+    a.tgl[m] = tgl;
     modal.classList.remove('tampil');
     renderBayar(); renderBend();
-    tampilToast(`${a.nama}: ${BULAN[m]} ditandai Lunas.`);
+    tampilToast(peringatan || `${a.nama}: ${BULAN[m]} ditandai Lunas (dibayar ${tglBayarTeks(tgl)}).`);
   };
 }
 
@@ -1987,3 +2177,16 @@ document.querySelectorAll('.pintu').forEach(function (p){
     p.appendChild(sp); setTimeout(function (){ sp.remove(); }, 850);
   });
 });
+
+/* ---------- Kemasan aplikasi HP: tombol di Akun, bar menu bawah ---------- */
+document.getElementById('btn-keluar-akun').addEventListener('click', () => { if (confirm('Yakin ingin keluar dari akun?')) keluar(); });
+document.getElementById('btn-cs-akun').addEventListener('click', () => {
+  window.scrollTo(0, 0);
+  const b = document.querySelector('#v-dash .btn-bantuan');
+  setTimeout(() => { if (b) bukaBantuan(b); }, 80);
+});
+(function (){                      // sembunyikan bar bawah saat papan ketik terbuka
+  const v = document.getElementById('v-dash');
+  document.addEventListener('focusin', e => { if (e.target.matches('input,select,textarea')) v.classList.add('kb'); });
+  document.addEventListener('focusout', () => v.classList.remove('kb'));
+})();
