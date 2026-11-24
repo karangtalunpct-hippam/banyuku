@@ -19,7 +19,6 @@
 <body data-layar='v-portal'>
 <div class='outer-wrapper'>
 <main class='main-wrapper' role='main'>
-
  
 <!-- Ikon tetes air dipakai ulang -->
 <svg height='0' style='position:absolute' width='0'>
@@ -62,9 +61,9 @@
     <div aria-hidden='true' class='ombak'>
       <svg preserveAspectRatio='none' viewBox='0 0 1440 320'>
         <defs>
-          <linearGradient id='gBelakang' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='#0A3A8A' stop-opacity='.10'/><stop offset='1' stop-color='#0A3A8A' stop-opacity='.26'/></linearGradient>
+          <linearGradient id='gBelakang' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='#0A2F78' stop-opacity='.10'/><stop offset='1' stop-color='#0A2F78' stop-opacity='.26'/></linearGradient>
           <linearGradient id='gTengah' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='#0B63D1' stop-opacity='.22'/><stop offset='1' stop-color='#0B63D1' stop-opacity='.46'/></linearGradient>
-          <linearGradient id='gDepan' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='#6FD3E0' stop-opacity='.42'/><stop offset='1' stop-color='#6EB0F0' stop-opacity='.62'/></linearGradient>
+          <linearGradient id='gDepan' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='#7EDAB8' stop-opacity='.42'/><stop offset='1' stop-color='#80B6F8' stop-opacity='.62'/></linearGradient>
         </defs>
         <path class='g3' d='M-200 150 Q40 106 280 150 T760 150 T1240 150 T1720 150 T2200 150 T2680 150 V320 H-200Z' fill='url(#gBelakang)'/>
         <path class='g2' d='M-1000 188 Q-800 136 -600 188 T-200 188 T200 188 T600 188 T1000 188 T1400 188 T1800 188 V320 H-1000Z' fill='url(#gTengah)'/>
@@ -76,13 +75,13 @@
 
     <section class='pintu-wrap'>
       <article class='pintu' onclick='pindahLayar(&apos;v-anggota&apos;)' tabindex='0'>
-        <svg viewBox='0 0 64 64'><path d='M32 8 6 30h8v24h36V30h8z' fill='#0A3A8A'/><circle cx='32' cy='36' fill='#fff' r='6'/><path d='M22 52c0-7 5-10 10-10s10 3 10 10z' fill='#fff'/></svg>
+        <svg viewBox='0 0 64 64'><path d='M32 8 6 30h8v24h36V30h8z' fill='#0A2F78'/><circle cx='32' cy='36' fill='#fff' r='6'/><path d='M22 52c0-7 5-10 10-10s10 3 10 10z' fill='#fff'/></svg>
         <h3>PINTU ANGGOTA</h3>
         <strong>PORTAL WARGA / ANGGOTA</strong>
         <p>Cek tagihan dan riwayat air</p>
       </article>
       <article class='pintu' onclick='pindahLayar(&apos;v-admin&apos;)' tabindex='0'>
-        <svg viewBox='0 0 64 64'><path d='M32 6 10 14v16c0 14 9 24 22 28 13-4 22-14 22-28V14z' fill='#0A3A8A'/><circle cx='32' cy='28' fill='#fff' r='6'/><rect fill='#fff' height='14' width='4' x='30' y='32'/></svg>
+        <svg viewBox='0 0 64 64'><path d='M32 6 10 14v16c0 14 9 24 22 28 13-4 22-14 22-28V14z' fill='#0A2F78'/><circle cx='32' cy='28' fill='#fff' r='6'/><rect fill='#fff' height='14' width='4' x='30' y='32'/></svg>
         <h3>PINTU ADMIN</h3>
         <strong>PORTAL ADMINISTRATOR</strong>
         <p>Kelola data dan laporan</p>
@@ -426,8 +425,8 @@
         </div>
       </div>
       <div class='akun-aksi no-print'>
-        <button class='baris-aksi' id='btn-cs-akun' type='button'>Hubungi CS / Bantuan <span>&#8250;</span></button>
-        <button class='baris-aksi keluar' id='btn-keluar-akun' type='button'>Keluar</button>
+        <button aria-haspopup='true' class='baris-aksi' id='btn-cs-akun' type='button'><span class='ik-aksi'><svg aria-hidden='true' viewBox='0 0 24 24'><path d='M12 2a8 8 0 0 0-8 8v6a3 3 0 0 0 3 3h1v-7H6v-2a6 6 0 0 1 12 0v2h-2v7h2l-.5 1.500a3 3 0 0 1-2.700 1.500H13v-2h2.300l.2-.5H17a3 3 0 0 0 3-3v-6a8 8 0 0 0-8-8z'/></svg></span><span class='lt-aksi'>Hubungi CS / Bantuan</span><span aria-hidden='true' class='pnh-aksi'>&#8250;</span></button>
+        <button class='baris-aksi keluar' id='btn-keluar-akun' type='button'><span class='ik-aksi'><svg aria-hidden='true' viewBox='0 0 24 24'><path d='M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5v-2H5V5h5zm6.300 4.300-1.400 1.400 2.300 2.300H9v2h8.200l-2.300 2.300 1.400 1.400 4.700-4.700z'/></svg></span><span class='lt-aksi'>Keluar</span></button>
       </div>
     </div>
 
@@ -438,9 +437,9 @@
   <footer class='footer'>
     <h4>Kunjungi Media Kami</h4>
     <div class='sosmed'>
-     <a aria-label='Website' href='https://karangtalunku.blogspot.com/'><svg fill='#0077b5' viewBox='0 0 24 24'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z'/></svg>www.karangtalunku.com</a>
-      <a aria-label='Instagram' href='https://www.instagram.com/dusun_karangtalun/'><svg fill='none' stroke='#c13584' stroke-width='2' viewBox='0 0 24 24'><rect height='18' rx='5' width='18' x='3' y='3'/><circle cx='12' cy='12' r='4'/><circle cx='17.5' cy='6.5' fill='#c13584' r='1'/></svg>@dusun_karangtalun</a>
-      <a aria-label='YouTube' href='https://www.youtube.com/channel/UCsNTNY7McRRgOx9EAOgATBQ/'><svg viewBox='0 0 24 24'><rect fill='#e62117' height='14' rx='4' width='20' x='2' y='5'/><path d='M10 9l5 3-5 3z' fill='#fff'/></svg>@karangtalunpacitan</a>
+     <a aria-label='Website' href='https://karangtalunku.blogspot.com/'><svg fill='#0B63D1' viewBox='0 0 24 24'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z'/></svg>www.karangtalunku.com</a>
+      <a aria-label='Instagram' href='https://www.instagram.com/dusun_karangtalun/'><svg fill='none' stroke='#D6334A' stroke-width='2' viewBox='0 0 24 24'><rect height='18' rx='5' width='18' x='3' y='3'/><circle cx='12' cy='12' r='4'/><circle cx='17.5' cy='6.5' fill='#D6334A' r='1'/></svg>@dusun_karangtalun</a>
+      <a aria-label='YouTube' href='https://www.youtube.com/channel/UCsNTNY7McRRgOx9EAOgATBQ/'><svg viewBox='0 0 24 24'><rect fill='#D6334A' height='14' rx='4' width='20' x='2' y='5'/><path d='M10 9l5 3-5 3z' fill='#fff'/></svg>@karangtalunpacitan</a>
     </div>
     <small>Copyright HIPPAM Tirta Kencana</small>
   </footer>
@@ -646,7 +645,7 @@
     <!-- Header -->
     <header class='bend-head no-print'>
       <div class='bend-salam'>
-        <div class='avatar'><svg viewBox='0 0 64 64'><circle cx='32' cy='32' fill='#CFE2F6' r='32'/><circle cx='32' cy='25' fill='#f1c9a5' r='11'/><path d='M12 58c2-12 11-18 20-18s18 6 20 18z' fill='#0A3A8A'/></svg></div>
+        <div class='avatar'><svg viewBox='0 0 64 64'><circle cx='32' cy='32' fill='#BBD8FA' r='32'/><circle cx='32' cy='25' fill='#FAD4A5' r='11'/><path d='M12 58c2-12 11-18 20-18s18 6 20 18z' fill='#0A2F78'/></svg></div>
         <div>
           <small>Halo,</small>
           <h1 id='nama-bend'>Bendahara</h1>
@@ -656,7 +655,7 @@
       <div class='bend-kanan'>
         <span class='chip'>📅 <span id='bend-tanggal'>-</span></span>
         <button aria-label='Pemberitahuan' class='lonceng' id='btn-lonceng'>🔔</button>
-        <span class='chip profil'><span class='mini-avatar'><svg viewBox='0 0 64 64'><circle cx='32' cy='32' fill='#CFE2F6' r='32'/><circle cx='32' cy='25' fill='#f1c9a5' r='11'/><path d='M12 58c2-12 11-18 20-18s18 6 20 18z' fill='#0A3A8A'/></svg></span>Admin 1 &#9662;</span>
+        <span class='chip profil'><span class='mini-avatar'><svg viewBox='0 0 64 64'><circle cx='32' cy='32' fill='#BBD8FA' r='32'/><circle cx='32' cy='25' fill='#FAD4A5' r='11'/><path d='M12 58c2-12 11-18 20-18s18 6 20 18z' fill='#0A2F78'/></svg></span>Admin 1 &#9662;</span>
       </div>
     </header>
 
@@ -818,12 +817,14 @@
         <div class='vw-kepala no-print'>
           <div class='vw-judul'><span class='vw-ik'><svg viewBox='0 0 24 24'><path d='M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 4v2h16V9z'/></svg></span><div><h2>Pembayaran</h2><p>Validasi status pembayaran per bulan <span id='byr-tahun'></span></p></div></div>
           <div class='vw-kanan'>
+            <label class='pil-periode'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 10h14v10H5z' fill-rule='evenodd'/></svg><select aria-label='Pilih tahun pembayaran' id='byr-tahun-pil'></select></label>
             <select aria-label='Area' id='byr-area'><option value='semua'>Semua area</option><option value='Karangtalun'>Area Karangtalun</option><option value='Jlubang'>Area Jlubang</option></select>
             <select aria-label='Saring' id='byr-saring'><option value='semua'>Semua anggota</option><option value='belum'>Ada yang belum lunas</option></select>
             <label class='kotak-cari'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><circle cx='11' cy='11' fill='none' r='6.5' stroke='currentColor' stroke-width='2.2'/><path d='M16 16l5 5' stroke='currentColor' stroke-linecap='round' stroke-width='2.2'/></svg><input aria-label='Cari anggota' id='byr-cari' placeholder='Cari nama atau ID...' type='search'/></label>
           </div>
         </div>
         <p class='byr-legenda no-print'><b>Cara pakai:</b> ketuk angka berwarna <span class='lg belum'>merah</span> (tagihan belum dibayar) atau <span class='lg kurang'>oranye</span> (cicilan) untuk menandai <b>Lunas</b>. Sel di sheet DataAnggota diganti menjadi <b>1</b>. <span class='lg ok'>1</span> = Lunas, <span class='lg nol'>0</span> atau <span class='lg nol'>-</span> = belum ada tagihan.</p>
+        <div class='byr-tunggak no-print' hidden='hidden' id='byr-tunggak'></div>
         <div class='tabel-wrap byr-wrap'>
           <table class='tbl-byr'>
             <thead id='byr-kepala'></thead>
@@ -1060,10 +1061,9 @@
 <script src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'></script>
 <script src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'></script>
       
+  
   <script src="app.js"></script>
 </main>
-
-
   </div>
 </body>
 </html>

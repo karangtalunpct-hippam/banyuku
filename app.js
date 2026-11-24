@@ -57,14 +57,13 @@ const PETUGAS = {
 let ANGGOTA_SEMUA = [];
 let kredAdmin = null;     // { user, sandi } admin yang sedang login (hanya di memori, hilang saat keluar/refresh)
 
-/* =====================================================================
+/*====================================================================
    KONFIGURASI SERVER (Google Apps Script Web App)
    Isi dengan URL Web App (akhiran /exec) hasil Terapkan > Deployment baru di Apps Script.
    ===================================================================== */
-URL_BASE_ANGGOTA = 'https://script.google.com/macros/s/AKfycbxrnalclTofWs30fSlOZJukt3dQIemWwAdAvw2BjHjWZwxE3Tb_iSA9Ipzejn7OVv4VIA/exec';   // login anggota (action login_warga), ganti password (action ganti_password)
-const URL_ADMIN23      = 'https://script.google.com/macros/s/AKfycbzRnt-v5AlwnfbFCxb5s4l3hKyvxHmgw7bISfl7tl4Hc2e0ZNqypQIGYMe5-XOZ2G2JwQ/exec';   // pencatat Admin 2 / 3 (action simpan_stan)
-const URL_ADMIN1       = 'https://script.google.com/macros/s/AKfycbz_zWfWUmE5So7eNDayW5J2MiBV5giUe6rxEtYiSKHNjXBGCh5XNLyOl2lNKDuXvFFsQw/exec';   // bendahara Admin 1: BKU (action bku_list, bku_simpan, bku_hapus)
-const URL_PW_ADMIN123  = 'https://script.google.com/macros/s/AKfycbzQfMjZ7BiGlp0aH0FGxzyPkX0_3zcxoYB6L9gqb22YNK5yBEGmNgTeVg1zaAuj2Egi3Q/exec';   // verifikasi sandi Admin 1/2/3 (action login_admin)
+URL_BASE_ANGGOTA = 'https://script.google.com/macros/s/AKfycbwO5Dwego9RRSbSauuDocP3eRupgxYx6Pb3QMJfVwyzsbBzLIp3wPM7iKgNFkUmC9zIJw/exec';   // login anggota (action login_warga), ganti password (action ganti_password)
+const URL_ADMIN = 'https://script.google.com/macros/s/AKfycbwfd4iLdd3edKPWfpPdZuafjw-Ulh5WOx1QTXrT6MfOBuFdsb2V1_FWFEhwlxA0kXlaKA/exec';
+const URL_ADMIN23 = URL_ADMIN, URL_ADMIN1 = URL_ADMIN, URL_PW_ADMIN123 = URL_ADMIN;
 
 // Memanggil GAS lewat GET + parameter. Mengembalikan null bila URL kosong.
 async function panggilGAS(url, data){
@@ -321,7 +320,7 @@ function renderPemakaian(){
         <span class="pg-nilai">${ok ? fmt(p) : ''}</span><span class="pg-batang" data-h="${h.toFixed(1)}"></span><span class="pg-bulan">${String(b.nama).slice(0, 3)}</span></button>`;
     }).join('')}</div>
     <div class="pg-info" id="pg-info" aria-live="polite"></div>
-    <div class="pg-legenda"><span><i style="background:#0A63C9"></i>Pemakaian</span><span><i style="background:#17A672"></i>Bulan ini</span><span><i style="background:#E08A00"></i>Tertinggi</span></div>`
+    <div class="pg-legenda"><span><i style="background:#0B63D1"></i>Pemakaian</span><span><i style="background:#0FB97B"></i>Bulan ini</span><span><i style="background:#C25E00"></i>Tertinggi</span></div>`
     : '<div class="kosong pk-kosong">Belum ada data pemakaian.</div>';
   const info = document.getElementById('pg-info');
   const pilih = i => {
@@ -622,6 +621,11 @@ function hotlineStruk(){
   const n = waAdminArea() === 3 ? WA_ADMIN3 : WA_ADMIN2;
   return n ? n : HOTLINE_WA;
 }
+/* Inisial avatar: huruf pertama dari maksimal 2 kata pertama yang diawali huruf (SDN 2 GEDOMPOL -> SG) */
+function inisialNama(nama){
+  const kata = String(nama || '').trim().split(/\s+/).filter(w => /^[A-Za-z\u00C0-\u024F]/.test(w));
+  return ((kata[0] ? kata[0].charAt(0) : '') + (kata[1] ? kata[1].charAt(0) : '')).toUpperCase() || '?';
+}
 /* ---------- Bantuan (WhatsApp petugas), tombol di pojok kanan atas header ---------- */
 function renderBantuan(){
   const pop = document.getElementById('bantuan-pop');
@@ -643,6 +647,8 @@ function bukaBantuan(btn){
   pop.style.top = Math.round(r.bottom + 8) + 'px';
   pop.style.right = Math.max(10, Math.round(window.innerWidth - r.right)) + 'px';
   pop.hidden = false;
+  const tinggi = pop.offsetHeight;
+  if (r.bottom + 8 + tinggi > window.innerHeight - 10) pop.style.top = Math.max(10, Math.round(r.top - tinggi - 8)) + 'px';   // tidak muat di bawah tombol: tampil di atasnya
   btn.setAttribute('aria-expanded', 'true');
 }
 function tutupBantuan(){
@@ -666,8 +672,8 @@ function renderKartu(){
   document.getElementById('txtIdAktif').textContent = DATA.id;
   document.getElementById('txtNamaAktif').textContent = DATA.nama;
   buatQR(document.getElementById('kartu-qr'), 'HIPPAM TIRTA KENCANA|' + DATA.id, 168,
-         { colorDark:'#0f172a', colorLight:'#ffffff' }, DATA.id);
-  document.getElementById('akun-avatar').textContent = (String(DATA.nama || '?').trim().charAt(0) || '?').toUpperCase();
+         { colorDark:'#0F172A', colorLight:'#ffffff' }, DATA.id);
+  document.getElementById('akun-avatar').textContent = inisialNama(DATA.nama);
   document.getElementById('akun-nama').textContent = DATA.nama;
   document.getElementById('akun-id').textContent = DATA.id;
   document.getElementById('akun-tarif').textContent = rp(tarifUntuk(DATA.id));
@@ -1299,6 +1305,7 @@ async function mulaiBendahara(){
   ANGGOTA_SEMUA = (r.data || []).map(adaptAnggota);
   document.getElementById('nama-bend').textContent = (kredAdmin && kredAdmin.nama) || 'Bendahara';
   tahunBend = Number(r.tahun) || new Date().getFullYear();
+  siapkanTahunBayar(r.daftarTahun);               // pilihan tahun di menu Pembayaran + tunggakan tahun-tahun lalu (dimuat di latar)
   const tahun = new Date().getFullYear();
   const sel = document.getElementById('bend-bulan');
   sel.innerHTML = BULAN.map((n, i) => `<option value="${i}">${n} ${tahun}</option>`).join('');
@@ -1378,7 +1385,7 @@ function renderBendGrafik(){
     </linearGradient></defs>`;
   for (let k = 0; k <= 4; k++){
     const v = langkah * k, yy = y(v);
-    svg += `<line x1="${L}" y1="${yy}" x2="${W - R}" y2="${yy}" stroke="#DCE9F7"/>
+    svg += `<line x1="${L}" y1="${yy}" x2="${W - R}" y2="${yy}" stroke="#E3EFFC"/>
             <text x="${L - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#4D6586">${v.toLocaleString('id-ID')}</text>`;
   }
   label.forEach((lb, i) => { svg += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#4D6586">${lb}</text>`; });
@@ -1388,7 +1395,7 @@ function renderBendGrafik(){
           <path d="${garis}" fill="none" stroke="#0B63D1" stroke-width="2.5"/>`;
   titik.forEach((t, i) => {
     svg += `<circle cx="${t[0]}" cy="${t[1]}" r="4" fill="#0B63D1" stroke="#fff" stroke-width="2"><title>${BULAN[i]}: ${ada[i].toLocaleString('id-ID')} m³</title></circle>
-            <text x="${t[0]}" y="${t[1] - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#12294A">${ada[i].toLocaleString('id-ID')}</text>`;
+            <text x="${t[0]}" y="${t[1] - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#0A2F78">${ada[i].toLocaleString('id-ID')}</text>`;
   });
   svg += '</svg>';
   document.getElementById('grafik-isi').innerHTML = svg;
@@ -1447,10 +1454,10 @@ function renderBendDonut(pct){
   const K = 2 * Math.PI * 52;
   document.getElementById('donut-isi').innerHTML = `
     <svg viewBox="0 0 140 140" role="img" aria-label="Tingkat pembayaran ${pct}%">
-      <circle cx="70" cy="70" r="52" fill="none" stroke="#D6E7F9" stroke-width="14"/>
+      <circle cx="70" cy="70" r="52" fill="none" stroke="#E3EFFC" stroke-width="14"/>
       <circle cx="70" cy="70" r="52" fill="none" stroke="#0B63D1" stroke-width="14" stroke-linecap="round"
               stroke-dasharray="${K * pct / 100} ${K}" transform="rotate(-90 70 70)"/>
-      <text x="70" y="78" text-anchor="middle" font-size="26" font-weight="800" fill="#12294A">${pct}%</text>
+      <text x="70" y="78" text-anchor="middle" font-size="26" font-weight="800" fill="#0A2F78">${pct}%</text>
     </svg>`;
 }
 
@@ -1604,6 +1611,31 @@ document.getElementById('ang-cari').addEventListener('input', renderDataAnggota)
 /* ---------- Pembayaran: tampilkan isi sel status (AB-AM) dan validasi Lunas ---------- */
 const BYR_PER_HAL = 15;
 let byrHal = 1, byrDaftar = [];
+let byrTahun = new Date().getFullYear();      // tahun yang sedang ditampilkan di menu Pembayaran
+const TUNGGAK_LAMA = {};                       // ID anggota -> [tahun lalu yang masih ada tunggakan]
+const daftarByr = () => byrTahun === tahunBend ? ANGGOTA_SEMUA : (ANGGOTA_TAHUN[byrTahun] || null);
+const adaTunggakan = a => !!a.label && a.label.some(l => l === 'belum_bayar' || l === 'kurang');
+function hitungTunggakLama(){
+  Object.keys(TUNGGAK_LAMA).forEach(k => delete TUNGGAK_LAMA[k]);
+  Object.keys(ANGGOTA_TAHUN).map(Number).filter(y => y < tahunBend).sort((x, y) => x - y).forEach(y => {
+    (ANGGOTA_TAHUN[y] || []).forEach(a => { if (adaTunggakan(a)) (TUNGGAK_LAMA[a.id] = TUNGGAK_LAMA[a.id] || []).push(y); });
+  });
+}
+function siapkanTahunBayar(daftarServer){
+  const kal = new Date().getFullYear();
+  const th = new Set([tahunBend]);
+  (Array.isArray(daftarServer) ? daftarServer : [tahunBend - 1]).forEach(y => { y = Number(y); if (y >= 2000 && y <= kal) th.add(y); });
+  const urut = Array.from(th).sort((a, b) => b - a);
+  byrTahun = tahunBend;
+  const sel = document.getElementById('byr-tahun-pil');
+  sel.innerHTML = urut.map(y => '<option value="' + y + '">' + y + '</option>').join('');
+  sel.value = String(byrTahun);
+  Object.keys(TUNGGAK_LAMA).forEach(k => delete TUNGGAK_LAMA[k]);
+  urut.filter(y => y < tahunBend).forEach(y => muatTahunLain(y, () => {
+    hitungTunggakLama();
+    if (document.getElementById('bv-bayar').classList.contains('aktif')) renderBayar();
+  }, true));
+}
 function selBayar(a, m){          // isi sel apa adanya + kelas warna + apakah bisa diketuk
   const nilai = a.statusRaw ? a.statusRaw[m] : '', lab = a.label ? a.label[m] : 'belum_ada';
   if (lab === 'lunas') return { teks:'1', kls:'ok', klik:false, judul:(a.tgl && a.tgl[m]) ? 'Dibayar ' + tglBayarTeks(a.tgl[m]) : '' };
@@ -1613,17 +1645,32 @@ function selBayar(a, m){          // isi sel apa adanya + kelas warna + apakah b
   return { teks:'0', kls:'nol', klik:false };
 }
 function renderBayar(){
-  document.getElementById('byr-tahun').textContent = '· Tahun ' + tahunBend;
+  document.getElementById('byr-tahun').textContent = '· Tahun ' + byrTahun;
+  const dasar = daftarByr();
+  if (!dasar){        // tahun lain belum selesai dimuat
+    muatTahunLain(byrTahun, renderBayar);
+    document.getElementById('byr-isi').innerHTML = '<tr><td colspan="14" class="kosong">Memuat data tahun ' + byrTahun + '...</td></tr>';
+    document.getElementById('byr-info').textContent = '';
+    return;
+  }
+  const lamaAda = byrTahun === tahunBend ? Object.keys(TUNGGAK_LAMA) : [];
+  const ban = document.getElementById('byr-tunggak');
+  if (lamaAda.length){
+    const th = Array.from(new Set([].concat.apply([], lamaAda.map(k => TUNGGAK_LAMA[k])))).sort((x, y) => x - y);
+    ban.innerHTML = '<span><b>⚠ Tunggakan tahun sebelumnya:</b> ' + lamaAda.length + ' anggota (' + th.join(', ') + ')</span> ' +
+      th.map(y => '<button class="btn garis" data-th="' + y + '" type="button">Lihat ' + y + '</button>').join(' ');
+    ban.hidden = false;
+  } else { ban.innerHTML = ''; ban.hidden = true; }
   document.getElementById('byr-kepala').innerHTML = '<tr><th>ID Anggota</th><th>Nama Anggota</th>' + BULAN.map(n => `<th class="c">${n.slice(0, 3)}</th>`).join('') + '</tr>';
   const area = document.getElementById('byr-area').value, saring = document.getElementById('byr-saring').value;
   const q = document.getElementById('byr-cari').value.trim().toLowerCase();
-  byrDaftar = ANGGOTA_SEMUA.slice().sort(urutId).filter(a => (area === 'semua' || areaAnggota(a.id) === area) && cocokCari(a, q)
-    && (saring !== 'belum' || a.label.some(l => l === 'belum_bayar' || l === 'kurang')));
+  byrDaftar = dasar.slice().sort(urutId).filter(a => (area === 'semua' || areaAnggota(a.id) === area) && cocokCari(a, q)
+    && (saring !== 'belum' || adaTunggakan(a) || (byrTahun === tahunBend && TUNGGAK_LAMA[a.id])));
   const halaman = Math.max(Math.ceil(byrDaftar.length / BYR_PER_HAL), 1);
   byrHal = Math.min(Math.max(byrHal, 1), halaman);
   const mulai = (byrHal - 1) * BYR_PER_HAL;
   document.getElementById('byr-isi').innerHTML = byrDaftar.length
-    ? byrDaftar.slice(mulai, mulai + BYR_PER_HAL).map((a, i) => `<tr><td><b>${esc(a.id)}</b><small class="byr-nama">${esc(a.nama)}</small></td><td>${esc(a.nama)}</td>${
+    ? byrDaftar.slice(mulai, mulai + BYR_PER_HAL).map((a, i) => `<tr><td><b>${esc(a.id)}</b>${(byrTahun === tahunBend && TUNGGAK_LAMA[a.id]) ? ' <span class="tag-lama" title="Ada tunggakan tahun ' + TUNGGAK_LAMA[a.id].join(', ') + '">⚠ ' + TUNGGAK_LAMA[a.id].join(', ') + '</span>' : ''}<small class="byr-nama">${esc(a.nama)}</small></td><td>${esc(a.nama)}</td>${
         BULAN.map((n, m) => { const c = selBayar(a, m);
           return `<td class="c byr-sel ${c.kls}"${c.klik ? ` data-i="${mulai + i}" data-m="${m}" role="button" tabindex="0" title="Ketuk untuk menandai Lunas"` : (c.judul ? ` title="${c.judul}"` : '')}>${c.teks}</td>`; }).join('')}</tr>`).join('')
     : `<tr><td colspan="14" class="kosong">Tidak ada anggota yang cocok.</td></tr>`;
@@ -1632,6 +1679,15 @@ function renderBayar(){
   document.getElementById('byr-next').disabled = byrHal >= halaman;
 }
 ['byr-area', 'byr-saring'].forEach(id => document.getElementById(id).addEventListener('change', () => { byrHal = 1; renderBayar(); }));
+document.getElementById('byr-tahun-pil').addEventListener('change', e => { byrTahun = Number(e.target.value); byrHal = 1; renderBayar(); });
+document.getElementById('byr-tunggak').addEventListener('click', e => {
+  const b = e.target.closest('button[data-th]');
+  if (!b) return;
+  byrTahun = Number(b.dataset.th); byrHal = 1;
+  document.getElementById('byr-tahun-pil').value = String(byrTahun);
+  document.getElementById('byr-saring').value = 'belum';
+  renderBayar();
+});
 document.getElementById('byr-cari').addEventListener('input', () => { byrHal = 1; renderBayar(); });
 document.getElementById('byr-prev').addEventListener('click', () => { byrHal--; renderBayar(); });
 document.getElementById('byr-next').addEventListener('click', () => { byrHal++; renderBayar(); });
@@ -1644,13 +1700,13 @@ document.getElementById('byr-isi').addEventListener('keydown', e => { if (e.key 
 
 function konfirmasiLunas(a, m){
   if (!a) return;
-  const maksTgl = hariIni(), minTgl = tahunBend + '-' + String(m + 1).padStart(2, '0') + '-01';   // tidak boleh sebelum tagihan terbit / melewati hari ini
+  const maksTgl = hariIni(), minTgl = byrTahun + '-' + String(m + 1).padStart(2, '0') + '-01';   // tidak boleh sebelum tagihan terbit / melewati hari ini
   const awalTgl = maksTgl < minTgl ? minTgl : maksTgl;
   const baris = (k, v) => `<div class="baris-detail"><span>${k}</span><b>${v}</b></div>`;
   const modal = document.getElementById('modal-bend');
   document.getElementById('modal-judul').textContent = 'Tandai Lunas';
   document.getElementById('modal-badan').innerHTML =
-    baris('ID Anggota', esc(a.id)) + baris('Nama', esc(a.nama)) + baris('Bulan', BULAN[m] + ' ' + tahunBend) +
+    baris('ID Anggota', esc(a.id)) + baris('Nama', esc(a.nama)) + baris('Bulan', BULAN[m] + ' ' + byrTahun) +
     baris('Tagihan', rp(a.rp[m])) + baris('Isi sel sekarang', angka(a.statusRaw[m])) +
     `<div class="isian-tgl"><label for="byr-tgl">Tanggal bayar</label><input id="byr-tgl" max="${maksTgl}" min="${minTgl}" type="date" value="${awalTgl}"/></div>
      <p class="byr-peringatan">Sel status di sheet DataAnggota akan diganti menjadi <b>1</b> (Lunas) dan tanggal bayar dicatat di sheet LogBayar. Rumus atau angka cicilan di sel itu ikut tergantikan.</p>
@@ -1666,7 +1722,7 @@ function konfirmasiLunas(a, m){
     ya.disabled = true; pesan.textContent = 'Menyimpan ke sheet...';
     let peringatan = '';
     try{
-      const r = await panggilGAS(URL_BASE_ANGGOTA, tambahKred({ action:'set_status', id:a.id, bulan:m, tahun:tahunBend, tgl:tgl }));
+      const r = await panggilGAS(URL_BASE_ANGGOTA, tambahKred({ action:'set_status', id:a.id, bulan:m, tahun:byrTahun, tgl:tgl }));
       if (!sukesGAS(r)){ pesan.textContent = (r && r.error) || 'Server menolak perubahan.'; ya.disabled = false; return; }
       if (r && r.peringatan) peringatan = r.peringatan;
     }catch(err){ pesan.textContent = (err && err.message) || 'Server tidak terjangkau.'; ya.disabled = false; return; }
@@ -1674,6 +1730,7 @@ function konfirmasiLunas(a, m){
     if (!a.tgl) a.tgl = Array(12).fill('');
     a.tgl[m] = tgl;
     modal.classList.remove('tampil');
+    if (byrTahun !== tahunBend) hitungTunggakLama();
     renderBayar(); renderBend();
     tampilToast(peringatan || `${a.nama}: ${BULAN[m]} ditandai Lunas (dibayar ${tglBayarTeks(tgl)}).`);
   };
@@ -1700,7 +1757,7 @@ function grafikBatang(o){
   let svg = '<svg class="grafik-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (o.label || 'Grafik') + '">';
   for (let k = 0; k <= N; k++){
     const yy = y(sk.langkah * k, sk);
-    svg += '<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy + '" stroke="#DCE9F7"/>' +
+    svg += '<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy + '" stroke="#E3EFFC"/>' +
       '<text x="' + (L - 8) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="#4D6586">' + o.fmtKiri(sk.langkah * k) + '</text>';
     if (sr) svg += '<text x="' + (W - R + 8) + '" y="' + (yy + 4) + '" font-size="11" fill="#4D6586">' + o.fmtKanan(sr.langkah * k) + '</text>';
   }
@@ -1714,16 +1771,16 @@ function grafikBatang(o){
       svg += '<rect x="' + (x0 + j * lebarBatang) + '" y="' + yy + '" width="' + (lebarBatang - 1) + '" height="' + tinggi + '" rx="3" fill="' + s.warna + '"><title>' +
         nm + ' - ' + s.nama + ': ' + (s.kanan ? o.fmtKanan(v) : o.fmtKiri(v)) + '</title></rect>';
     });
-    svg += '<text x="' + (L + (i + 0.5) * lebarBand) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#12294A">' + nm + '</text>';
+    svg += '<text x="' + (L + (i + 0.5) * lebarBand) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#0A2F78">' + nm + '</text>';
   });
   return svg + '</svg>';
 }
 function donatDua(pct, label){
   const K = 2 * Math.PI * 52, hijau = K * pct / 100;
   return '<svg viewBox="0 0 140 140" role="img" aria-label="' + label + ' ' + pct + ' persen">' +
-    '<circle cx="70" cy="70" r="52" fill="none" stroke="#FFD9B3" stroke-width="16"/>' +
-    '<circle cx="70" cy="70" r="52" fill="none" stroke="#17A672" stroke-width="16" stroke-dasharray="' + hijau + ' ' + K + '" transform="rotate(-90 70 70)"/>' +
-    '<text x="70" y="78" text-anchor="middle" font-size="26" font-weight="800" fill="#12294A">' + pct + '%</text></svg>';
+    '<circle cx="70" cy="70" r="52" fill="none" stroke="#FAD4A5" stroke-width="16"/>' +
+    '<circle cx="70" cy="70" r="52" fill="none" stroke="#0FB97B" stroke-width="16" stroke-dasharray="' + hijau + ' ' + K + '" transform="rotate(-90 70 70)"/>' +
+    '<text x="70" y="78" text-anchor="middle" font-size="26" font-weight="800" fill="#0A2F78">' + pct + '%</text></svg>';
 }
 const BLN3 = BULAN.map(n => n.slice(0, 3));
 const juta = v => (v / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
@@ -1731,10 +1788,10 @@ const juta = v => (v / 1000000).toLocaleString('id-ID', { maximumFractionDigits:
 /* ---------- Data pemakaian air per bulan (sumber: data pencatat) ---------- */
 const ANGGOTA_TAHUN = {}, tahunDimuat = {};     // data anggota tahun selain tahun berjalan (dimuat sesuai kebutuhan)
 const anggotaUntuk = tahun => tahun === new Date().getFullYear() ? ANGGOTA_SEMUA : (ANGGOTA_TAHUN[tahun] || null);
-async function muatTahunLain(tahun, ulang){
+async function muatTahunLain(tahun, ulang, diam){
   if (tahunDimuat[tahun]) return;
   tahunDimuat[tahun] = true;
-  tampilToast('Memuat data tahun ' + tahun + '...');
+  if (!diam) tampilToast('Memuat data tahun ' + tahun + '...');
   try{
     const r = await panggilGAS(URL_BASE_ANGGOTA, tambahKred({ action:'daftar_anggota', tahun:tahun }));
     ANGGOTA_TAHUN[tahun] = (sukesGAS(r) && Number(r.tahun) === tahun) ? (r.data || []).map(adaptAnggota) : [];
@@ -2013,8 +2070,8 @@ function renderRekapAir(){
   document.getElementById('rkb-saldo').textContent = rp(saldo);
   document.getElementById('rekap-grafik').innerHTML = grafikBatang({
     label:'Grafik pemakaian dan tagihan air', kategori:BLN3, fmtKiri:v => angka(v), fmtKanan:juta,
-    seri:[{ nama:'Pemakaian (m³)', warna:'#1B80E8', nilai:d.map(x => x.vol) },
-          { nama:'Tagihan', warna:'#FF9A3D', nilai:d.map(x => x.tagihan), kanan:true }] });
+    seri:[{ nama:'Pemakaian (m³)', warna:'#1C7CF3', nilai:d.map(x => x.vol) },
+          { nama:'Tagihan', warna:'#F5B15E', nilai:d.map(x => x.tagihan), kanan:true }] });
   const tampil = rekapSemua || rekapLihatSemua ? d : d.slice(0, 3);
   document.getElementById('isi-rekap-air').innerHTML = tampil.map((x, i) => `
     <tr><td class="c">${i + 1}</td><td class="c">${x.nama}</td><td class="c">${x.dicatat ? angka(x.vol) : '-'}</td>
@@ -2050,7 +2107,7 @@ function renderLaporan(){
   document.getElementById('lp-saldo').textContent = rp(saldo);
   document.getElementById('lap-grafik').innerHTML = grafikBatang({
     label:'Grafik keuangan tahunan', kategori:BLN3, fmtKiri:juta,
-    seri:[{ nama:'Pemasukan', warna:'#1B80E8', nilai:masukBln }, { nama:'Pengeluaran', warna:'#FF9A3D', nilai:keluarBln }] });
+    seri:[{ nama:'Pemasukan', warna:'#1C7CF3', nilai:masukBln }, { nama:'Pengeluaran', warna:'#F5B15E', nilai:keluarBln }] });
   const baris = [['Total Pemakaian Air', angka(totPakai) + ' m³'], ['Total Tagihan Pelanggan', rp(totTagihan)],
     ['Total Penerimaan', rp(totBayar)], ['Total Pengeluaran', rp(keluar)], ['Saldo Awal Tahun', rp(saldo - masuk + keluar)]];
   document.getElementById('isi-lap').innerHTML = baris.map((b, i) =>
@@ -2133,14 +2190,14 @@ function grafikGaris(o){
   let svg = '<svg class="grafik-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (o.label || 'Grafik') + '">';
   for (let k = 0; k <= n; k++){
     const yy = y(yMin + langkah * k);
-    svg += '<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy + '" stroke="#DCE9F7"/>' +
+    svg += '<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy + '" stroke="#E3EFFC"/>' +
       '<text x="' + (L - 8) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="#4D6586">' + o.fmt(yMin + langkah * k) + '</text>';
   }
   const pts = [];
   o.nilai.forEach((v, i) => { if (v !== null) pts.push([x(i), y(v), v, i]); });
-  svg += '<path d="' + pts.map((t, i) => (i ? 'L' : 'M') + t[0] + ' ' + t[1]).join(' ') + '" fill="none" stroke="#1B80E8" stroke-width="2.5"/>';
-  pts.forEach(t => { svg += '<circle cx="' + t[0] + '" cy="' + t[1] + '" r="4" fill="#1B80E8" stroke="#fff" stroke-width="2"><title>' + o.kategori[t[3]] + ': ' + rp(t[2]) + '</title></circle>'; });
-  o.kategori.forEach((nm, i) => { svg += '<text x="' + x(i) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#12294A">' + nm + '</text>'; });
+  svg += '<path d="' + pts.map((t, i) => (i ? 'L' : 'M') + t[0] + ' ' + t[1]).join(' ') + '" fill="none" stroke="#1C7CF3" stroke-width="2.5"/>';
+  pts.forEach(t => { svg += '<circle cx="' + t[0] + '" cy="' + t[1] + '" r="4" fill="#1C7CF3" stroke="#fff" stroke-width="2"><title>' + o.kategori[t[3]] + ': ' + rp(t[2]) + '</title></circle>'; });
+  o.kategori.forEach((nm, i) => { svg += '<text x="' + x(i) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#0A2F78">' + nm + '</text>'; });
   return svg + '</svg>';
 }
 
@@ -2181,9 +2238,9 @@ document.querySelectorAll('.pintu').forEach(function (p){
 /* ---------- Kemasan aplikasi HP: tombol di Akun, bar menu bawah ---------- */
 document.getElementById('btn-keluar-akun').addEventListener('click', () => { if (confirm('Yakin ingin keluar dari akun?')) keluar(); });
 document.getElementById('btn-cs-akun').addEventListener('click', () => {
-  window.scrollTo(0, 0);
-  const b = document.querySelector('#v-dash .btn-bantuan');
-  setTimeout(() => { if (b) bukaBantuan(b); }, 80);
+  const b = document.getElementById('btn-cs-akun');            // jangkar = baris ini sendiri (header bisa tersembunyi di layar pendek)
+  if (!document.getElementById('bantuan-pop').hidden){ tutupBantuan(); return; }
+  setTimeout(() => bukaBantuan(b), 80);
 });
 (function (){                      // sembunyikan bar bawah saat papan ketik terbuka
   const v = document.getElementById('v-dash');
