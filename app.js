@@ -13,9 +13,11 @@ const TARIF_REGULER = 4000;               // ID selain JBK/JBE/JBM (dicatat Admi
 const tarifUntuk = id => { const k = TARIF_KELOMPOK.find(x => x.awalan.test(String(id || ''))); return k ? k.tarif : TARIF_REGULER; };
 const DENDA = 0;      // denda keterlambatan per bulan (contoh: 0, atur bila ada aturan)
 const ADMIN = 0;          // biaya admin bila ada pemakaian (contoh, sesuaikan)
-const HOTLINE_WA = '6285229355814'; // cadangan bila nomor Admin 2 / Admin 3 belum diisi
-const WA_ADMIN2 = '6281239957828';         // nomor WhatsApp Admin 2 (contoh: 6281234567890)
-const WA_ADMIN3 = '6285334101516';         // nomor WhatsApp Admin 3 (contoh: 6281234567890)
+let ALAMAT_KOP = 'Dusun Karangtalun, Desa Gedompol, Kec. Donorojo', ALAMAT_KUSTOM = false, NAMA_BENDAHARA = '';   // dapat diubah Admin 1 lewat menu Pengaturan
+const HOTLINE_WA = '';                   // cadangan terakhir bila WA Bendahara belum diisi - SENGAJA DIKOSONGKAN, jangan isi nomor asli di sini (demi privasi, nomor hanya boleh ada di sheet UserAdmin, bukan di kode/template yang bisa dibaca lewat "view source")
+let WA_ADMIN1 = HOTLINE_WA;              // nomor WhatsApp Bendahara (Admin 1), tampil sebagai Hotline di struk - diisi dari sheet UserAdmin saat memuat pengaturan
+let WA_ADMIN2 = '';                      // nomor WhatsApp Admin 2 - diisi dari sheet UserAdmin saat memuat pengaturan
+let WA_ADMIN3 = '';                      // nomor WhatsApp Admin 3 - diisi dari sheet UserAdmin saat memuat pengaturan
 const PER_HALAMAN = 38;   // 1 halaman = 38 baris, mengikuti buku kontrol (kuarto kecil 38 baris)
 /* ===== Daftar pilihan KETERANGAN transaksi BKU (silakan ubah, tambah, atau hapus baris) =====
    ket = teks yang muncul pada pilihan;  kat = kategori yang otomatis terpilih:
@@ -64,6 +66,9 @@ let kredAdmin = null;     // { user, sandi } admin yang sedang login (hanya di m
 URL_BASE_ANGGOTA = 'https://script.google.com/macros/s/AKfycbwO5Dwego9RRSbSauuDocP3eRupgxYx6Pb3QMJfVwyzsbBzLIp3wPM7iKgNFkUmC9zIJw/exec';   // login anggota (action login_warga), ganti password (action ganti_password)
 const URL_ADMIN = 'https://script.google.com/macros/s/AKfycbwfd4iLdd3edKPWfpPdZuafjw-Ulh5WOx1QTXrT6MfOBuFdsb2V1_FWFEhwlxA0kXlaKA/exec';
 const URL_ADMIN23 = URL_ADMIN, URL_ADMIN1 = URL_ADMIN, URL_PW_ADMIN123 = URL_ADMIN;
+/* Alamat situs untuk tautan di QR struk (halaman verifikasi). Kosong = alamat situs yang sedang dibuka anggota.
+   Isi alamat tetap (mis. 'https://hippam-tirtakencana.netlify.app/') agar QR pada struk lama tetap berlaku. */
+const URL_VERIFIKASI = '';
 
 // Memanggil GAS lewat GET + parameter. Mengembalikan null bila URL kosong.
 async function panggilGAS(url, data){
@@ -168,6 +173,7 @@ function pemanasanServer(){      // bangunkan GAS lebih dulu agar login tidak me
 }
 function pindahLayar(id){
   if (id === 'v-admin') pemanasanServer();
+  tutupInfo();
   sembunyikanSandi();
   tutupBantuan();
   document.querySelectorAll('.layar').forEach(l => l.classList.remove('aktif'));
@@ -178,11 +184,16 @@ function pindahLayar(id){
   window.scrollTo(0, 0);
 }
 
+const JUDUL_TAB_HP = { status:'Status Pembayaran', struk:'Struk', rekap:'Rekap', akun:'Akun' };
 function aktifkanTab(layarId, tab){
   document.querySelectorAll(`#${layarId} .menu button`).forEach(b => b.classList.toggle('aktif', b.dataset.tab === tab));
   document.querySelectorAll(`#${layarId} .tab`).forEach(t => t.classList.toggle('aktif', t.dataset.tab === tab));
   document.getElementById(layarId).dataset.tabAktif = tab;
-  if (layarId === 'v-dash' && tab === 'pemakaian') animasiPemakaian();
+  if (layarId === 'v-dash'){
+    const jt = document.getElementById('hdr-judul-tab');
+    if (jt) jt.textContent = JUDUL_TAB_HP[tab] || '';
+    if (tab === 'pemakaian') animasiPemakaian();
+  }
 }
 document.querySelectorAll('.menu').forEach(menu => {
   menu.addEventListener('click', e => {
@@ -192,6 +203,7 @@ document.querySelectorAll('.menu').forEach(menu => {
     aktifkanTab(layarId, tombol.dataset.tab);
     if (layarId === 'v-dash') gulirKePanel();
     if (layarId === 'v-catat' && tombol.dataset.tab === 'rekap') renderRekapCatat();
+    if (layarId === 'v-catat' && tombol.dataset.tab === 'profil') renderProfil('c');
   });
 });
 
@@ -207,6 +219,8 @@ document.getElementById('form-login-anggota').addEventListener('submit', async e
     const r = await panggilGAS(URL_BASE_ANGGOTA, { action:'login_warga', username:user, password:sandi });
     if (!sukesGAS(r)){ pesan.textContent = (r && r.error) || 'ID atau password salah.'; return; }
     mulaiDash(adaptTahunan(r));
+    terapkanPengaturan(r.pengaturan);
+    siapkanInfo(r.pengumuman);
   }catch(err){ pesan.textContent = (err && err.message) || 'Server tidak dapat dihubungi. Coba lagi.'; }
 });
 
@@ -223,6 +237,7 @@ document.getElementById('form-login-admin').addEventListener('submit', async e =
     if (!sukesGAS(r)){ pesan.textContent = (r && r.error) || 'Username atau sandi admin salah.'; return; }
     kredAdmin = { user: r.user || user, sandi: sandi, nama: String(r.nama || '').trim() };   // nama dari kolom B UserAdmin
     pesan.textContent = 'Memuat data...';
+    muatPengaturanServer();   // latar belakang: kop, tanda tangan, nomor WA dari sheet PengaturanApp
     if (r.role === 1) await mulaiBendahara();
     else if (r.role === 2 || r.role === 3) await mulaiCatat(r.role);
     else { kredAdmin = null; pesan.textContent = 'Peran akun belum diatur di sheet UserAdmin (kolom D).'; }
@@ -234,6 +249,7 @@ document.getElementById('form-login-admin').addEventListener('submit', async e =
 
 function keluar(){
   tutupBantuan();
+  tutupInfo();
   if (Object.keys(draft).length && !confirm('Ada perubahan yang belum disimpan. Tetap keluar?')) return;
   anggotaLogin = null;
   petugas = null;
@@ -391,10 +407,9 @@ function renderRingkas(){
   if (bs) bs.classList.toggle('ada-tunggakan', total > 0);      // titik merah di menu Status
 }
 
-function gulirKePanel(){            // HP: nav menu di bawah layar, jadi tampilkan awal konten tab
+function gulirKePanel(){            // HP: nav menu di bawah layar, jadi gulir sampai header (isi tab pendek)
   if (!window.matchMedia('(max-width:768px)').matches) return;
-  const panel = document.querySelector('#v-dash .panel');
-  window.scrollTo({ top: Math.max(panel.getBoundingClientRect().top + window.scrollY - 10, 0), behavior:'smooth' });
+  window.scrollTo({ top:0, behavior:'smooth' });
 }
 function ringkasLihat(){            // tombol di kartu total tagihan: belum lunas -> Status, lunas -> Struk
   if (tunggakanList().length) bukaTunggakan(); else bukaStrukTerbaru();
@@ -501,47 +516,71 @@ function terbilang(n){
 const terbilangRp = n => n === 0 ? 'Nol Rupiah'
   : terbilang(n).replace(/\b\w/g, c => c.toUpperCase()) + ' Rupiah';
 
+/* Nomor transaksi unik dihitung dari data (tidak disimpan): TRX-<tahun><bulan>-<ID lengkap tanpa tanda hubung>.
+   Satu anggota + satu bulan = satu nomor, sehingga bulan lama otomatis punya nomor. */
+function noTrx(id, tahun, bulan1){
+  return 'TRX-' + tahun + String(bulan1).padStart(2, '0') + '-' + String(id).trim().toUpperCase().replace(/-/g, '');
+}
+
 function renderStruk(){
   const b = DATA.bulan[Number(document.getElementById('pilih-bulan-struk').value)];
   const s = statusDari(b);
   const lunas = s.kelas === 'lunas';
   const air = b.tagihan - b.admin;
   const tglCetak = new Date().toLocaleDateString('id-ID', { day:'2-digit', month:'2-digit', year:'numeric' });
+  const idxBln = Number(document.getElementById('pilih-bulan-struk').value);
+  const thnStruk = b.tahun || new Date().getFullYear();
+  const trx = noTrx(DATA.id, thnStruk, idxBln + 1);
+  const kurang = s.kelas === 'kurang';
+  const sisa = Math.max(b.tagihan - (b.dibayar || 0), 0);
+  const logoKop = '<div class="st-logo"><svg><use href="#ikon-tetes"/></svg></div><div class="st-gar"></div>';
+  const ikPita = lunas
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/><path d="M14 3l5 5v3"/><path d="M8 11h6M8 15h3"/><circle cx="17.5" cy="17.5" r="4" fill="#0B63D1"/><path d="M15.7 17.5l1.4 1.4 2.4-2.6"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/><path d="M14 3l5 5v3"/><path d="M8 11h6M8 15h3"/><circle cx="17.5" cy="17.5" r="4" fill="#C25E00"/><path d="M17.5 15.5v2.4M17.5 19.6v.1"/></svg>';
+  const ikSts = lunas
+    ? '<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="23" fill="#0B63D1"/><path d="M12 24l8 8 14-16" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="23" fill="#C25E00"/><path d="M23 12v13M23 32v2" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg>';
   document.getElementById('struk').innerHTML = `
-    <div class="instansi">
-      <b>HIMPUNAN PENDUDUK PENGGUNA AIR MINUM</b><br/>
-      <b>HIPPAM "TIRTA KENCANA"</b>
-      <small>Karangtalun, Desa Gedompol, Kec. Donorojo, Pacitan</small>
-	<div class="baris"><span>Hotline WA</span><b>${hotlineStruk()}</b></div>
+    <div class="st-kop">${logoKop}
+      <div><div class="st-a">HIPPAM</div><div class="st-b">TIRTA KENCANA</div>
+        <div class="st-c">${esc(alamatStruk())}${hotlineStruk() ? '<br/>Hotline WA: ' + esc(hotlineStruk()) : ''}</div></div>
     </div>
-    <hr>
-    <div class="baris"><span>ID Anggota</span><b>${esc(DATA.id)}</b></div>
-    
-    <div class="baris"><span>Nama Anggota</span><b>${esc(DATA.nama)}</b></div>
-    <div class="baris"><span>Periode Bulan</span><b>${b.nama}</b></div>
-    <div class="baris"><span>Stand Awal - Akhir</span><b>${b.awal} - ${b.akhir}</b></div>
-    <div class="baris"><span>Pemakaian Air</span><b>${pakaiDari(b)} m³</b></div>
-    <div class="baris"><span>Tarif / m³</span><b>${rp(b.tarif)}</b></div>
-    <hr>
-    <div class="baris"><span>Tagihan Air</span><b>${rp(air)}</b></div>
-    <div class="baris"><span>Biaya Admin</span><b>${rp(b.admin)}</b></div>
-    <div class="baris total"><span>TOTAL BAYAR</span><b>${rp(b.tagihan)}</b></div>
-    <div class="baris"><span>Terbilang</span><b><i>${terbilangRp(b.tagihan)}</i></b></div>
-    <div class="baris"><span>Status</span><b>${s.teks.toUpperCase()}</b></div>
-    ${lunas && b.tgl ? '<div class="baris"><span>Tgl Bayar</span><b>' + tglBayarTeks(b.tgl, true) + '</b></div>' : ''}
-    ${lunas ? '<div class="qr"><div class="qr-kotak" id="qr-kotak"></div><small>Scan QR Code untuk verifikasi keabsahan</small></div>' : ''}
-    <div class="baris"><span>Tgl Cetak</span><b>${tglCetak}</b></div>
-    <hr>
-    <div class="tengah">
-      ${lunas ? '<small>* Struk ini adalah bukti pembayaran yang sah *</small><small>Terima Kasih atas Pembayaran Tepat Waktu</small>'
-              : '<small>* Belum lunas: ini rincian tagihan, bukan bukti pembayaran *</small>'}
+    <div class="st-pita${lunas ? '' : ' bl'}">${ikPita}<div class="g"></div>
+      <div><b>${lunas ? 'BUKTI PEMBAYARAN' : 'RINCIAN TAGIHAN'}</b><small>${lunas ? 'TAGIHAN AIR BERSIH' : 'BUKAN BUKTI PEMBAYARAN'}</small></div></div>
+    <div class="st-isi">
+      ${lunas ? '<div class="baris"><span>No. Transaksi</span><b>' + trx + '</b></div>' : ''}
+      <div class="baris"><span>ID Anggota</span><b>${esc(DATA.id)}</b></div>
+      <div class="baris"><span>Nama Anggota</span><b>${esc(DATA.nama)}</b></div>
+      <div class="baris"><span>Periode Bulan</span><b>${b.nama}</b></div>
+      <div class="st-sek"></div>
+      <div class="baris"><span>Stand Awal - Akhir</span><b>${b.awal} - ${b.akhir}</b></div>
+      <div class="baris"><span>Pemakaian Air</span><b>${pakaiDari(b)} m³</b></div>
+      <div class="baris"><span>Tarif / m³</span><b>${rp(b.tarif)}</b></div>
+      <div class="st-sek"></div>
+      <div class="baris"><span>Tagihan Air</span><b>${rp(air)}</b></div>
+      <div class="baris"><span>Biaya Admin</span><b>${rp(b.admin)}</b></div>
+      <div class="total${lunas ? '' : ' bl'}"><span>${lunas ? 'TOTAL BAYAR' : 'TOTAL TAGIHAN'}</span><b>${rp(b.tagihan)}</b></div>
+      <div class="st-tb">Terbilang: <i>${terbilangRp(b.tagihan)}</i></div>
+      ${kurang ? '<div class="baris"><span>Sudah dibayar</span><b>' + rp(b.dibayar) + '</b></div><div class="baris"><span>Sisa tagihan</span><b>' + rp(sisa) + '</b></div>' : ''}
+      ${lunas && b.tgl ? '<div class="baris"><span>Tgl Bayar</span><b>' + tglBayarTeks(b.tgl, true) + '</b></div>' : ''}
+    </div>
+    <div class="st-sts${lunas ? '' : ' bl'}">${ikSts}<div><b>${s.teks.toUpperCase()}</b><small>${lunas ? 'Pembayaran diterima' : 'Segera lakukan pembayaran'}</small></div></div>
+    ${lunas ? '<div class="st-ver"><div class="qr-kotak" id="qr-kotak"></div><div class="st-t"><b>Verifikasi keaslian</b>Scan QR dengan kamera HP untuk memeriksa keaslian struk ini di sistem HIPPAM.</div></div>' : ''}
+    <div class="tengah${lunas ? '' : ' bl'}">Tgl Cetak: ${tglCetak}<br/>
+      ${lunas ? '<b>Struk ini adalah bukti pembayaran yang sah</b><br/>Terima kasih atas pembayaran tepat waktu'
+              : '<b>Belum lunas: ini rincian tagihan, bukan bukti pembayaran</b>'}
     </div>`;
 
-  // QR berisi data verifikasi. Ganti isinya dengan alamat halaman verifikasi bila sudah ada.
+  // QR berisi tautan ke halaman verifikasi di situs HIPPAM (?vrf=ID&per=YYYYMM). Tanpa alamat situs (mis. file lokal), jatuh ke teks biasa.
   const kotak = document.getElementById('qr-kotak');
   if (kotak){
-    const isiQr = `HIPPAM TIRTA KENCANA|${DATA.id}|${b.nama}|${b.tagihan}|${s.teks}|${tglCetak}`;
-    buatQR(kotak, isiQr, 100, null, 'QR');
+    let dasar = String(URL_VERIFIKASI || '').trim();
+    if (!dasar && /^https?:$/.test(location.protocol)) dasar = location.origin + location.pathname;
+    const periode = thnStruk + String(idxBln + 1).padStart(2, '0');
+    const isiQr = dasar
+      ? dasar + '?vrf=' + encodeURIComponent(DATA.id) + '&per=' + periode
+      : `HIPPAM TIRTA KENCANA|${DATA.id}|${b.nama}|${b.tagihan}|${s.teks}|${tglCetak}`;
+    buatQR(kotak, isiQr, 100, { lv:'L' }, 'QR');
   }
 
   // Cetak / Simpan PDF hanya untuk bulan yang sudah Lunas
@@ -617,10 +656,7 @@ const rapikanWA = n => {
   return d;
 };
 const waAdminArea = () => (AWAL_JLUBANG.test(DATA.id) ? 3 : 2);
-function hotlineStruk(){
-  const n = waAdminArea() === 3 ? WA_ADMIN3 : WA_ADMIN2;
-  return n ? n : HOTLINE_WA;
-}
+function hotlineStruk(){ return WA_ADMIN1 || HOTLINE_WA; }  // hotline di struk = WA Bendahara (Admin 1)
 /* Inisial avatar: huruf pertama dari maksimal 2 kata pertama yang diawali huruf (SDN 2 GEDOMPOL -> SG) */
 function inisialNama(nama){
   const kata = String(nama || '').trim().split(/\s+/).filter(w => /^[A-Za-z\u00C0-\u024F]/.test(w));
@@ -687,7 +723,7 @@ function buatQR(kotak, teks, ukuran, warna, cadangan){
   if (!kotak) return;
   const gambar = () => {
     kotak.innerHTML = '';
-    new QRCode(kotak, Object.assign({ text:teks, width:ukuran, height:ukuran, correctLevel:QRCode.CorrectLevel.M }, warna || {}));
+    new QRCode(kotak, Object.assign({ text:teks, width:ukuran, height:ukuran, correctLevel:QRCode.CorrectLevel[(warna && warna.lv) || 'M'] }, warna || {}));
   };
   if (window.QRCode){ gambar(); return; }
   kotak.textContent = cadangan || 'QR';
@@ -1206,7 +1242,7 @@ function renderLembar(){
   document.getElementById('lembar-catat').innerHTML = `
     <div class="kop">
       <b class="kop-nama">HIPPAM "TIRTA KENCANA"</b>
-      <span>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
+      <span>${esc(ALAMAT_KOP)}</span>
       <h2>LEMBAR PENCATATAN METER AIR - ${BULAN[m].toUpperCase()} ${thn}</h2>
       <p>Petugas: ${esc(petugas.nama)} | ${esc(petugas.area)}</p>
     </div>
@@ -1562,6 +1598,9 @@ function tampilView(id){
   else if (id === 'bv-lap') renderLaporan();
   else if (id === 'bv-anggota') renderDataAnggota();
   else if (id === 'bv-bayar') renderBayar();
+  else if (id === 'bv-info') renderInfoAdmin();
+  else if (id === 'bv-atur') renderAtur();
+  else if (id === 'bv-profil') renderProfil('b');
   const tb = document.querySelector('#nav-bend button[data-view="' + id + '"]');
   if (tb) document.getElementById('topbar-judul').textContent = tb.dataset.menu;
   // Pilihan bulan hanya berlaku untuk Dashboard dan Tagihan Air
@@ -1778,7 +1817,7 @@ function grafikBatang(o){
 function donatDua(pct, label){
   const K = 2 * Math.PI * 52, hijau = K * pct / 100;
   return '<svg viewBox="0 0 140 140" role="img" aria-label="' + label + ' ' + pct + ' persen">' +
-    '<circle cx="70" cy="70" r="52" fill="none" stroke="#FAD4A5" stroke-width="16"/>' +
+    '<circle cx="70" cy="70" r="52" fill="none" stroke="#F5B15E" stroke-width="16"/>' +
     '<circle cx="70" cy="70" r="52" fill="none" stroke="#0FB97B" stroke-width="16" stroke-dasharray="' + hijau + ' ' + K + '" transform="rotate(-90 70 70)"/>' +
     '<text x="70" y="78" text-anchor="middle" font-size="26" font-weight="800" fill="#0A2F78">' + pct + '%</text></svg>';
 }
@@ -1801,16 +1840,25 @@ async function muatTahunLain(tahun, ulang, diam){
 function dataAir(tahun){
   const daftar = anggotaUntuk(tahun);
   return BULAN.map((nama, m) => {
-    if (!daftar) return { nama, vol:0, tagihan:0, bayar:0, dicatat:false, status:'-' };
+    if (!daftar) return { nama, vol:0, tagihan:0, bayar:0, sisa:0, belumN:0, dicatat:false, status:'-' };
     const recs = daftar.map(a => recBend(a, m));
     const dicatat = recs.some(r => r.status !== 'belum-catat');
     const vol = recs.reduce((s, r) => s + r.volume, 0);
     const tagihan = recs.reduce((s, r) => s + r.tagihan, 0);
     const bayar = recs.reduce((s, r) => s + Math.min(r.dibayar, r.tagihan), 0);
+    const sisa = Math.max(tagihan - bayar, 0);                                   // tagihan bulan ini yang belum terbayar (tidak pernah negatif)
+    const belumN = recs.filter(r => r.status === 'belum' || r.status === 'kurang').length;
     let status = '-';
     if (dicatat) status = tagihan === 0 ? 'Tidak ada tagihan' : (bayar >= tagihan ? 'Lunas' : 'Belum Lunas');
-    return { nama, vol, tagihan, bayar, dicatat, status };
+    return { nama, vol, tagihan, bayar, sisa, belumN, dicatat, status };
   });
+}
+/* Sel "Sisa Tagihan" pada Rekap: Lunas / jumlah sisa + jumlah anggota / '-' bila belum dicatat atau tanpa tagihan */
+function selSisa(x, berjalan){
+  if (!x.dicatat || x.tagihan === 0) return '-';
+  const tanda = berjalan ? ' <span class="tag-jalan">berjalan</span>' : '';
+  if (x.sisa === 0) return '<span class="status lunas">✓ Lunas</span>' + tanda;
+  return '<span class="sisa-ada">' + rp(x.sisa) + '</span> <small class="sisa-n">· ' + x.belumN + ' anggota</small>' + tanda;
 }
 const badgeLaporan = s => '<span class="status ' + (s === 'Lunas' ? 'lunas' : s === 'Belum Lunas' ? 'belum' : 'nol') + '">' + (s === 'Lunas' ? '✓ ' : '') + s + '</span>';
 
@@ -2063,6 +2111,7 @@ function renderRekapAir(){
   const totPakai = d.reduce((s, x) => s + x.vol, 0);
   const totTagihan = d.reduce((s, x) => s + x.tagihan, 0);
   const totBayar = d.reduce((s, x) => s + x.bayar, 0);
+  const totSisa = d.reduce((s, x) => s + x.sisa, 0);
   const saldo = BKU.filter(t => Number(t.tgl.slice(0, 4)) <= tahun).reduce((s, t) => s + t.masuk - t.keluar, 0);
   document.getElementById('rkb-pakai').textContent = angka(totPakai) + ' m³';
   document.getElementById('rkb-tagihan').textContent = rp(totTagihan);
@@ -2076,12 +2125,13 @@ function renderRekapAir(){
   document.getElementById('isi-rekap-air').innerHTML = tampil.map((x, i) => `
     <tr><td class="c">${i + 1}</td><td class="c">${x.nama}</td><td class="c">${x.dicatat ? angka(x.vol) : '-'}</td>
     <td class="c">${x.dicatat ? rp(x.tagihan) : '-'}</td><td class="c">${x.dicatat ? rp(x.bayar) : '-'}</td>
-    <td class="c">${badgeLaporan(x.status)}</td></tr>`).join('');
+    <td class="c sel-sisa">${selSisa(x, tahun === new Date().getFullYear() && x.nama === BULAN[new Date().getMonth()])}</td></tr>`).join('');
   document.getElementById('foot-rekap-air').innerHTML =
-    `<tr><td colspan="2">Total ${tahun}</td><td class="c">${angka(totPakai)}</td><td class="c">${rp(totTagihan)}</td><td class="c">${rp(totBayar)}</td><td></td></tr>`;
+    `<tr><td colspan="2">Total ${tahun}</td><td class="c">${angka(totPakai)}</td><td class="c">${rp(totTagihan)}</td><td class="c">${rp(totBayar)}</td><td class="c">${rp(totSisa)}</td></tr>`;
   document.getElementById('rekap-semua').textContent = rekapLihatSemua ? 'Ringkas ‹' : 'Lihat Semua ›';
   document.getElementById('rekap-judul').textContent = `REKAP PEMAKAIAN AIR - TAHUN ${tahun}`;
-  document.getElementById('rekap-sub').textContent = `Total pemakaian ${angka(totPakai)} m³ | Total tagihan ${rp(totTagihan)} | Total penerimaan ${rp(totBayar)}`;
+  document.getElementById('rekap-sub').textContent = `Total pemakaian ${angka(totPakai)} m³ | Total tagihan ${rp(totTagihan)} | Total terbayar ${rp(totBayar)} | Sisa tagihan ${rp(totSisa)}`;
+  document.getElementById('rekap-posisi').textContent = new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
   isiTglCetak();
 }
 document.getElementById('rekap-tahun').addEventListener('change', renderRekapAir);
@@ -2109,10 +2159,11 @@ function renderLaporan(){
     label:'Grafik keuangan tahunan', kategori:BLN3, fmtKiri:juta,
     seri:[{ nama:'Pemasukan', warna:'#1C7CF3', nilai:masukBln }, { nama:'Pengeluaran', warna:'#F5B15E', nilai:keluarBln }] });
   const baris = [['Total Pemakaian Air', angka(totPakai) + ' m³'], ['Total Tagihan Pelanggan', rp(totTagihan)],
-    ['Total Penerimaan', rp(totBayar)], ['Total Pengeluaran', rp(keluar)], ['Saldo Awal Tahun', rp(saldo - masuk + keluar)]];
+    ['Total Terbayar', rp(totBayar)], ['Sisa Tagihan (belum terbayar)', rp(Math.max(totTagihan - totBayar, 0))],
+    ['Total Pengeluaran', rp(keluar)], ['Saldo Awal Tahun', rp(saldo - masuk + keluar)]];
   document.getElementById('isi-lap').innerHTML = baris.map((b, i) =>
       `<tr><td class="no-c">${i + 1}</td><td>${b[0]}</td><td class="angka">${b[1]}</td></tr>`).join('') +
-    `<tr class="total"><td class="no-c">6</td><td>Saldo Akhir Tahun</td><td class="angka">${rp(saldo)}</td></tr>`;
+    `<tr class="total"><td class="no-c">${baris.length + 1}</td><td>Saldo Akhir Tahun</td><td class="angka">${rp(saldo)}</td></tr>`;
   const tahunKini = new Date().getFullYear(), mKini = new Date().getMonth();
   const sampai = tahun === tahunKini ? mKini : (tahun < tahunKini ? 11 : -1);
   const awalTahun = saldo - masuk + keluar;
@@ -2142,7 +2193,7 @@ function renderLaporan(){
   document.getElementById('lap-sorot').innerHTML =
     kartuS(surplus >= 0 ? 'plus' : 'minus', 'Surplus / Defisit', rpS(surplus), surplus >= 0 ? 'Pemasukan lebih besar dari pengeluaran' : 'Pengeluaran melebihi pemasukan') +
     kartuS('', 'Rasio Pengeluaran', rasio === null ? '-' : rasio + '%', 'Pengeluaran dibanding pemasukan') +
-    kartuS('', 'Tingkat Penagihan', penagihan === null ? '-' : penagihan + '%', penagihan === null ? 'Belum ada data tagihan' : `${rp(totBayar)} dari ${rp(totTagihan)}`) +
+    kartuS('', 'Tingkat Penagihan', penagihan === null ? '-' : penagihan + '%', penagihan === null ? 'Belum ada data tagihan' : `${rp(totBayar)} dari ${rp(totTagihan)} · sisa ${rp(Math.max(totTagihan - totBayar, 0))}`) +
     kartuS('', 'Puncak Pemakaian', puncak ? puncak.nama : '-', puncak ? angka(puncak.vol) + ' m³' : 'Belum ada data');
   let lunas = 0, belum = 0;
   {
@@ -2242,6 +2293,357 @@ document.getElementById('btn-cs-akun').addEventListener('click', () => {
   if (!document.getElementById('bantuan-pop').hidden){ tutupBantuan(); return; }
   setTimeout(() => bukaBantuan(b), 80);
 });
+/* Halaman verifikasi struk: dibuka dari QR (?vrf=ID&per=YYYYMM). Data dibaca lewat fetch ke GAS anggota (aksi verifikasi_data),
+   sehingga tidak terpengaruh akun Google ganda di browser. Isi diberi lewat textContent (aman dari penyisipan HTML). */
+function tampilVerifikasi(r){
+  const kotak = document.getElementById('verif-isi');
+  kotak.textContent = '';
+  const el = (tag, kls, teks) => { const e = document.createElement(tag); if (kls) e.className = kls; if (teks != null) e.textContent = teks; return e; };
+  const sah = !!r && r.ok === true && r.sah === true;
+  kotak.appendChild(el('p', 'verif-hasil ' + (sah ? 'sah' : 'gagal'), sah ? '\u2713 STRUK SAH' : '\u2717 TIDAK DAPAT DIVERIFIKASI'));
+  if (sah){
+    [['No. Transaksi', r.trx], ['Nama', r.nama], ['Periode', r.periode], ['Jumlah', r.jumlah], ['Tanggal bayar', r.tgl], ['Status', 'LUNAS']]
+      .filter(x => x[1]).forEach(x => { const b = el('div', 'verif-baris'); b.appendChild(el('span', null, x[0])); b.appendChild(el('b', null, x[1])); kotak.appendChild(b); });
+  } else {
+    kotak.appendChild(el('p', 'verif-baris', (r && r.pesan) || (r && r.error) || 'Struk tidak dapat diperiksa saat ini. Coba lagi nanti.'));
+  }
+  kotak.appendChild(el('p', 'verif-cat', 'Dicek langsung ke data HIPPAM pada ' + new Date().toLocaleString('id-ID', { day:'numeric', month:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' }) + '.'));
+}
+function jalankanVerifikasi(){
+  const q = new URLSearchParams(location.search), id = (q.get('vrf') || '').trim(), per = (q.get('per') || '').trim();
+  if (!id || !per) return false;
+  pindahLayar('v-verif');
+  if (!URL_BASE_ANGGOTA){ tampilVerifikasi({ ok:true, sah:false, pesan:'Server belum dikonfigurasi.' }); return true; }
+  panggilGAS(URL_BASE_ANGGOTA, { action:'verifikasi_data', id:id, p:per })
+    .then(tampilVerifikasi)
+    .catch(e => tampilVerifikasi({ ok:true, sah:false, pesan:'Tidak bisa memeriksa saat ini. Periksa sambungan internet lalu muat ulang halaman.' }));
+  return true;
+}
+document.getElementById('verif-portal').addEventListener('click', () => {
+  if (window.history && history.replaceState) history.replaceState(null, '', location.pathname);
+  pindahLayar('v-portal');
+});
+/* =====================================================================
+   v34 : PENGUMUMAN (lonceng anggota + menu Admin 1), PENGATURAN (Admin 1), PROFIL (Admin 1/2/3)
+   Semua data pengumuman & pengaturan bersifat PUBLIK (dibaca anggota tanpa sandi): jangan menulis rahasia.
+   ===================================================================== */
+const $id = i => document.getElementById(i);
+const ATUR_ASLI = { wa1: WA_ADMIN1, wa2: WA_ADMIN2, wa3: WA_ADMIN3, alamat: ALAMAT_KOP };
+let PENG_SERVER = null;           // jawaban terakhir pengaturan_baca (termasuk daftar tahun sheet)
+let INFO = null, tBukaInfo = 0;                  // pengumuman aktif untuk anggota yang login (null = server belum mendukung)
+
+function fxPesan(el, teks, jenis){ if (!el) return; el.textContent = teks || ''; el.className = 'fx-pesan' + (jenis ? ' ' + jenis : ''); }
+function fxTgl(d){ const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+function fxTglPendek(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? Number(m[3]) + ' ' + BULAN[Number(m[2]) - 1].slice(0, 3) + ' ' + m[1] : '-';
+}
+
+/* ---------- Pengaturan: terapkan ke tampilan (kop, ttd, WA) ---------- */
+function terapkanPengaturan(pg){
+  if (!pg) return;
+  WA_ADMIN1 = pg.wa_admin1 || ATUR_ASLI.wa1;
+  WA_ADMIN2 = pg.wa_admin2 || ATUR_ASLI.wa2;
+  WA_ADMIN3 = pg.wa_admin3 || ATUR_ASLI.wa3;
+  ALAMAT_KOP = pg.alamat || ATUR_ASLI.alamat;
+  ALAMAT_KUSTOM = !!pg.alamat;
+  NAMA_BENDAHARA = pg.bendahara || '';
+  document.querySelectorAll('.kop-alamat').forEach(el => { el.textContent = ALAMAT_KOP; });
+  document.querySelectorAll('.ttd-nama').forEach(el => { el.textContent = NAMA_BENDAHARA ? NAMA_BENDAHARA : '(................................)'; });
+}
+function alamatStruk(){ return ALAMAT_KUSTOM ? ALAMAT_KOP : 'Karangtalun, Desa Gedompol, Kec. Donorojo, Pacitan'; }
+async function muatPengaturanServer(){
+  if (!URL_BASE_ANGGOTA) return null;
+  try{
+    const r = await panggilGAS(URL_BASE_ANGGOTA, { action:'pengaturan_baca' });
+    if (sukesGAS(r)){ PENG_SERVER = r; terapkanPengaturan(r.pengaturan); return r; }
+  }catch(err){ /* diam: aplikasi tetap memakai nilai bawaan template */ }
+  return null;
+}
+
+/* ---------- Pengumuman: sisi anggota (lonceng + panel melayang) ---------- */
+const kunciInfo = () => 'hippam_info_' + String((typeof DATA !== 'undefined' && DATA && DATA.id) || '');
+function infoDibaca(){ try{ const v = JSON.parse(localStorage.getItem(kunciInfo()) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
+function simpanDibaca(a){ try{ localStorage.setItem(kunciInfo(), JSON.stringify(a.slice(-80))); }catch(e){} }
+const itemInfo = x => x.id + '|' + (x.ubah || '');
+function infoBaru(){ const d = infoDibaca(); return (INFO || []).filter(x => d.indexOf(itemInfo(x)) < 0); }
+function perbaruiLonceng(){
+  const b = $id('btn-info'); if (!b) return;
+  const n = infoBaru().length;
+  b.classList.toggle('ada', n > 0);
+  b.querySelector('.lb').textContent = n > 9 ? '9+' : String(n);
+  b.setAttribute('aria-label', n > 0 ? 'Pengumuman, ' + n + ' baru' : 'Pengumuman');
+}
+function siapkanInfo(daftar){
+  INFO = Array.isArray(daftar) ? daftar : null;
+  const b = $id('btn-info'); if (!b) return;
+  b.hidden = INFO === null;
+  perbaruiLonceng();
+}
+function renderInfo(){
+  const baru = infoBaru().map(itemInfo);
+  const kartu = (INFO || []).map(x =>
+    '<div class="ip-kartu' + (x.penting ? ' p' : '') + '"><b>' + esc(x.judul) +
+    (baru.indexOf(itemInfo(x)) >= 0 ? '<i class="ip-baru">BARU</i>' : '') + '</b>' +
+    '<span class="ip-isi">' + esc(x.isi) + '</span>' +
+    '<small>' + (x.penting ? 'Penting · ' : '') + 'Berlaku sampai ' + fxTglPendek(x.berakhir) + '</small></div>').join('');
+  $id('info-isi').innerHTML = kartu || '<div class="ip-kosong">Belum ada pengumuman.</div>';
+}
+function bukaInfo(btn){
+  const pop = $id('info-pop');
+  if (!pop.hidden){ tutupInfo(); return; }
+  tutupBantuan();
+  renderInfo();
+  pop.hidden = false;
+  tBukaInfo = Date.now();
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.right = 'auto';
+  pop.style.left = Math.round(Math.min(Math.max(10, r.right - w), window.innerWidth - w - 10)) + 'px';
+  let atas = Math.round(r.bottom + 10);
+  if (atas + h > window.innerHeight - 10) atas = Math.max(10, Math.round(r.top - h - 10));       // tidak muat di bawah tombol: tampil di atasnya
+  pop.style.top = atas + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+}
+function tutupInfo(){
+  const pop = $id('info-pop'); if (!pop) return;
+  const terbuka = !pop.hidden;
+  pop.hidden = true;
+  document.querySelectorAll('.btn-info').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  if (terbuka && INFO){                       // ditutup = dianggap sudah dibaca
+    const d = infoDibaca();
+    INFO.forEach(x => { const k = itemInfo(x); if (d.indexOf(k) < 0) d.push(k); });
+    simpanDibaca(d);
+    perbaruiLonceng();
+  }
+}
+$id('btn-info').addEventListener('click', e => { e.stopPropagation(); bukaInfo(e.currentTarget); });
+document.addEventListener('click', e => { if (!e.target.closest('#info-pop') && !e.target.closest('.btn-info')) tutupInfo(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupInfo(); });
+window.addEventListener('scroll', () => { if (Date.now() - tBukaInfo > 500) tutupInfo(); }, { passive:true });
+
+/* ---------- Pengaturan: layar Admin 1 ---------- */
+function labelAwalan(re){ return String(re.source).replace(/[\^()?:]/g, '').split('|').join(' / '); }
+async function renderAtur(){
+  const wadah = $id('atur-isi');
+  const baris = TARIF_KELOMPOK.map(k => '<div><span>' + esc(labelAwalan(k.awalan)) + '</span><b>' + rp(k.tarif) + ' / m&#179;</b></div>').join('') +
+    '<div><span>Reguler</span><b>' + rp(TARIF_REGULER) + ' / m&#179;</b></div><div><span>Biaya admin</span><b>' + rp(ADMIN) + ' / bulan</b></div>';
+  const tahunDepan = new Date().getFullYear() + 1;
+  wadah.innerHTML =
+    '<div class="fx-kolom">' +
+    '<form class="fx-kartu" id="atur-form" autocomplete="off"><h3>Identitas &amp; kontak</h3>' +
+      '<p class="fx-sub">Dipakai pada kop struk &amp; laporan, tanda tangan, dan tombol Bantuan anggota.</p>' +
+      '<div class="fx-baris"><label for="at-alamat">Alamat pada kop</label><input id="at-alamat" maxlength="120" type="text"/></div>' +
+      '<div class="fx-baris"><label for="at-bend">Nama Bendahara (tanda tangan laporan)</label><input id="at-bend" maxlength="60" type="text"/></div>' +
+      '<div class="fx-baris"><label for="at-wa1">WA Bendahara (tampil sebagai Hotline di struk)</label><input id="at-wa1" inputmode="tel" type="text"/></div>' +
+      '<div class="fx-dua"><div class="fx-baris"><label for="at-wa2">WA Admin 2</label><input id="at-wa2" inputmode="tel" type="text"/></div>' +
+      '<div class="fx-baris"><label for="at-wa3">WA Admin 3</label><input id="at-wa3" inputmode="tel" type="text"/></div></div>' +
+      '<p class="fx-sub">WA Admin 2/3 dipakai pada tombol Bantuan anggota; label yang tampil tetap "Admin 2" / "Admin 3" (nama hanya tampil pada sapaan dasbor masing-masing).</p>' +
+      '<p class="fx-pesan" id="at-pesan"></p><div class="fx-aksi"><button class="btn" id="at-simpan" type="submit">Simpan</button></div></form>' +
+    '<div><div class="fx-kartu"><h3>Tarif air</h3><p class="fx-sub">Hanya tampilan. Tarif dihitung oleh sheet Pengaturan.</p><div class="fx-tarif">' + baris + '</div>' +
+      '<p class="fx-catatan">Mengubah tarif di sheet akan mengubah rumus tagihan SEMUA bulan, termasuk yang sudah lunas. Ubah hanya saat pergantian tahun.</p></div>' +
+    '<div class="fx-kartu" style="margin-top:18px"><h3>Tahun buku</h3><p class="fx-sub" id="at-tahun-info">Memeriksa sheet tahun...</p>' +
+      '<p class="fx-pesan" id="at-tahun-pesan"></p><div class="fx-aksi"><button class="btn garis" id="at-tahun-btn" type="button" hidden="hidden">Buat sheet tahun ' + tahunDepan + '</button></div></div></div></div>';
+  $id('at-alamat').value = ALAMAT_KOP; $id('at-bend').value = NAMA_BENDAHARA;
+  $id('at-wa1').value = WA_ADMIN1; $id('at-wa2').value = WA_ADMIN2; $id('at-wa3').value = WA_ADMIN3;
+  $id('atur-form').addEventListener('submit', simpanAtur);
+  $id('at-tahun-btn').addEventListener('click', buatTahunDepan);
+  const r = await muatPengaturanServer();
+  if (!$id('at-tahun-info')) return;
+  if (r){ $id('at-alamat').value = ALAMAT_KOP; $id('at-bend').value = NAMA_BENDAHARA; $id('at-wa1').value = WA_ADMIN1; $id('at-wa2').value = WA_ADMIN2; $id('at-wa3').value = WA_ADMIN3; }
+  tampilTahunBuku();
+}
+function tampilTahunBuku(){
+  const info = $id('at-tahun-info'), btn = $id('at-tahun-btn');
+  if (!info) return;
+  if (!PENG_SERVER || !Array.isArray(PENG_SERVER.tahunAda)){ info.textContent = 'Daftar sheet tahun belum dapat dibaca dari server.'; btn.hidden = true; return; }
+  const ada = PENG_SERVER.tahunAda, depan = new Date().getFullYear() + 1;
+  info.textContent = 'Sheet tersedia: ' + (ada.length ? ada.join(', ') : '-') + '.';
+  btn.hidden = ada.indexOf(depan) >= 0;
+  if (btn.hidden) fxPesan($id('at-tahun-pesan'), 'Sheet tahun ' + depan + ' sudah ada.', 'ok');
+}
+async function simpanAtur(e){
+  e.preventDefault();
+  const pesan = $id('at-pesan'), btn = $id('at-simpan');
+  const wa1 = rapikanWA($id('at-wa1').value), wa2 = rapikanWA($id('at-wa2').value), wa3 = rapikanWA($id('at-wa3').value);
+  fxPesan(pesan, 'Menyimpan...');
+  btn.disabled = true;
+  try{
+    const r = await panggilGAS(URL_BASE_ANGGOTA, tambahKred({ action:'pengaturan_simpan', wa1:wa1, wa2:wa2, wa3:wa3,
+      alamat:$id('at-alamat').value.trim(), bendahara:$id('at-bend').value.trim() }));
+    if (!sukesGAS(r)){ fxPesan(pesan, (r && r.error) || 'Gagal menyimpan.', 'err'); return; }
+    terapkanPengaturan(r.pengaturan);
+    $id('at-wa1').value = WA_ADMIN1; $id('at-wa2').value = WA_ADMIN2; $id('at-wa3').value = WA_ADMIN3;
+    fxPesan(pesan, 'Tersimpan.', 'ok');
+  }catch(err){ fxPesan(pesan, (err && err.message) || 'Server tidak dapat dihubungi.', 'err'); }
+  finally{ btn.disabled = false; }
+}
+async function buatTahunDepan(){
+  const tahun = new Date().getFullYear() + 1, pesan = $id('at-tahun-pesan'), btn = $id('at-tahun-btn');
+  if (!confirm('Buat sheet tahun ' + tahun + '? Proses ini aman diulang dan tidak menghapus data tahun lain.')) return;
+  fxPesan(pesan, 'Membuat sheet, mohon tunggu...');
+  btn.disabled = true;
+  try{
+    const r = await panggilGAS(URL_BASE_ANGGOTA, tambahKred({ action:'buat_tahun', tahun:tahun }));
+    if (!sukesGAS(r)){ fxPesan(pesan, (r && r.error) || 'Gagal membuat sheet.', 'err'); return; }
+    if (PENG_SERVER){ PENG_SERVER.tahunAda = r.tahunAda || (PENG_SERVER.tahunAda || []).concat([tahun]); }
+    tampilTahunBuku();
+    fxPesan(pesan, r.sudahAda ? 'Sheet sudah ada.' : 'Sheet tahun ' + tahun + ' berhasil dibuat.', 'ok');
+  }catch(err){ fxPesan(pesan, (err && err.message) || 'Server tidak dapat dihubungi.', 'err'); }
+  finally{ btn.disabled = false; }
+}
+
+/* ---------- Pengumuman: layar Admin 1 ---------- */
+let pgmData = [], pgmEdit = '';
+function renderPgmForm(){
+  const kini = new Date(), akhir = new Date(kini.getTime() + 14 * 864e5);
+  $id('pgm-form-wadah').innerHTML =
+    '<form class="fx-kartu" id="pgm-form" autocomplete="off"><h3 id="pgm-form-judul">Pengumuman baru</h3>' +
+    '<p class="fx-sub">Tampil untuk semua anggota lewat lonceng di beranda. Maksimal 5 pengumuman aktif. Jangan menulis data pribadi.</p>' +
+    '<div class="fx-baris"><label for="pg-judul">Judul</label><input id="pg-judul" maxlength="80" required="required" type="text"/></div>' +
+    '<div class="fx-baris"><label for="pg-isi">Isi</label><textarea id="pg-isi" maxlength="500" required="required"></textarea><small id="pg-hitung">0 / 500</small></div>' +
+    '<label class="fx-cek"><input id="pg-penting" type="checkbox"/>Tandai Penting (tampil paling atas, warna merah)</label>' +
+    '<div class="fx-dua"><div class="fx-baris"><label for="pg-mulai">Mulai tampil</label><input id="pg-mulai" required="required" type="date" value="' + fxTgl(kini) + '"/></div>' +
+    '<div class="fx-baris"><label for="pg-akhir">Berakhir</label><input id="pg-akhir" required="required" type="date" value="' + fxTgl(akhir) + '"/></div></div>' +
+    '<p class="fx-pesan" id="pg-pesan"></p><div class="fx-aksi"><button class="btn" id="pg-simpan" type="submit">Terbitkan</button>' +
+    '<button class="btn garis" id="pg-batal" type="button" hidden="hidden">Batal ubah</button></div></form>';
+  pgmEdit = '';
+  $id('pg-isi').addEventListener('input', () => { $id('pg-hitung').textContent = $id('pg-isi').value.length + ' / 500'; });
+  $id('pgm-form').addEventListener('submit', simpanPgm);
+  $id('pg-batal').addEventListener('click', renderPgmForm);
+}
+async function renderInfoAdmin(){
+  if (!$id('pgm-form')) renderPgmForm();
+  const daftar = $id('pgm-daftar');
+  daftar.innerHTML = '<p class="fx-sub">Memuat...</p>';
+  try{
+    const r = await panggilGAS(URL_BASE_ANGGOTA, tambahKred({ action:'pengumuman_daftar' }));
+    if (!sukesGAS(r)){ daftar.innerHTML = '<p class="fx-pesan err">' + esc((r && r.error) || 'Gagal memuat.') + '</p>'; return; }
+    pgmData = r.data || [];
+    gambarDaftarPgm();
+  }catch(err){ daftar.innerHTML = '<p class="fx-pesan err">' + esc((err && err.message) || 'Server tidak dapat dihubungi.') + '</p>'; }
+}
+function gambarDaftarPgm(){
+  const urut = { aktif:0, terjadwal:1, berakhir:2 };
+  const data = pgmData.slice().sort((a, b) => (urut[a.status] - urut[b.status]));
+  const nama = { aktif:'Aktif', terjadwal:'Terjadwal', berakhir:'Berakhir' };
+  $id('pgm-daftar').innerHTML = data.length ? '<div class="fx-pgm">' + data.map(x =>
+    '<div class="fx-pgm-item' + (x.penting ? ' p' : '') + (x.status === 'berakhir' ? ' selesai' : '') + '"><b>' + esc(x.judul) + '</b>' +
+    '<span class="isi">' + esc(x.isi) + '</span><div class="meta"><span class="fx-lencana ' + (x.status === 'aktif' ? 'aktif' : '') + '">' + nama[x.status] + '</span>' +
+    (x.penting ? '<span class="fx-lencana penting">Penting</span>' : '') + '<span>' + fxTglPendek(x.mulai) + ' &#8594; ' + fxTglPendek(x.berakhir) + '</span></div>' +
+    '<div class="fx-aksi"><button class="fx-mini" data-pg-ubah="' + esc(x.id) + '" type="button">Ubah</button>' +
+    '<button class="fx-mini merah" data-pg-hapus="' + esc(x.id) + '" type="button">Hapus</button></div></div>').join('') + '</div>'
+    : '<p class="fx-sub">Belum ada pengumuman.</p>';
+}
+async function simpanPgm(e){
+  e.preventDefault();
+  const pesan = $id('pg-pesan'), btn = $id('pg-simpan');
+  fxPesan(pesan, 'Menyimpan...');
+  btn.disabled = true;
+  try{
+    const r = await panggilGAS(URL_BASE_ANGGOTA, tambahKred({ action:'pengumuman_simpan', id:pgmEdit,
+      judul:$id('pg-judul').value.trim(), isi:$id('pg-isi').value.trim(), penting:$id('pg-penting').checked ? '1' : '0',
+      mulai:$id('pg-mulai').value, berakhir:$id('pg-akhir').value }));
+    if (!sukesGAS(r)){ fxPesan(pesan, (r && r.error) || 'Gagal menyimpan.', 'err'); return; }
+    const edit = !!pgmEdit;
+    renderPgmForm();
+    fxPesan($id('pg-pesan'), edit ? 'Perubahan tersimpan.' : 'Pengumuman diterbitkan.', 'ok');
+    renderInfoAdmin();
+  }catch(err){ fxPesan(pesan, (err && err.message) || 'Server tidak dapat dihubungi.', 'err'); }
+  finally{ const b = $id('pg-simpan'); if (b) b.disabled = false; }
+}
+document.addEventListener('click', async e => {
+  const u = e.target.closest('[data-pg-ubah]'), h = e.target.closest('[data-pg-hapus]');
+  if (u){
+    const x = pgmData.filter(q => q.id === u.dataset.pgUbah)[0]; if (!x) return;
+    renderPgmForm();
+    pgmEdit = x.id;
+    $id('pg-judul').value = x.judul; $id('pg-isi').value = x.isi; $id('pg-penting').checked = !!x.penting;
+    $id('pg-mulai').value = x.mulai; $id('pg-akhir').value = x.berakhir;
+    $id('pg-hitung').textContent = x.isi.length + ' / 500';
+    $id('pgm-form-judul').textContent = 'Ubah pengumuman'; $id('pg-simpan').textContent = 'Simpan perubahan'; $id('pg-batal').hidden = false;
+    $id('pgm-form').scrollIntoView({ behavior:'smooth', block:'center' });
+  }else if (h){
+    const x = pgmData.filter(q => q.id === h.dataset.pgHapus)[0]; if (!x) return;
+    if (!confirm('Hapus pengumuman "' + x.judul + '"?')) return;
+    try{
+      const r = await panggilGAS(URL_BASE_ANGGOTA, tambahKred({ action:'pengumuman_hapus', id:x.id }));
+      if (!sukesGAS(r)){ tampilToast((r && r.error) || 'Gagal menghapus.'); return; }
+      tampilToast('Pengumuman dihapus.');
+      renderInfoAdmin();
+    }catch(err){ tampilToast((err && err.message) || 'Server tidak dapat dihubungi.'); }
+  }
+});
+
+/* ---------- Profil: Admin 1 (awalan b) dan Admin 2/3 (awalan c) ---------- */
+function infoProfil(p){
+  const role = p === 'b' ? 1 : (petugas === PETUGAS[3] ? 3 : 2);
+  const peran = { 1:'Admin 1 · Bendahara', 2:'Admin 2 · Pencatat Karangtalun', 3:'Admin 3 · Pencatat Jlubang' }[role];
+  const area = p === 'b' ? 'Semua wilayah' : petugas.pendek;
+  const jumlah = p === 'b' ? ANGGOTA_SEMUA.length : ANGGOTA.length;
+  return { role:role, peran:peran, area:area, jumlah:jumlah };
+}
+function renderProfil(p){
+  const wadah = $id('profil-' + p); if (!wadah || !kredAdmin) return;
+  const i = infoProfil(p), nama = kredAdmin.nama || ('Admin ' + i.role);
+  wadah.innerHTML =
+    '<div class="fx-kolom"><div class="fx-kartu"><div class="fx-profil-kepala"><span class="fx-avatar">' + esc(inisialNama(nama)) + '</span>' +
+    '<div><b>' + esc(nama) + '</b><small>' + esc(i.peran) + '</small></div></div>' +
+    '<div class="fx-data"><div><span>Username</span><b>' + esc(kredAdmin.user || '-') + '</b></div><div><span>Peran</span><b>' + esc(i.peran) + '</b></div>' +
+    '<div><span>Area</span><b>' + esc(i.area) + '</b></div><div><span>Jumlah anggota</span><b>' + i.jumlah + '</b></div></div>' +
+    '<p class="fx-sub" style="margin-top:8px">Username, peran, dan area diatur oleh pengelola sheet.</p></div>' +
+    '<div><form class="fx-kartu" data-pf="nama" autocomplete="off"><h3>Nama tampilan</h3>' +
+    '<div class="fx-baris"><label for="pf-nama-' + p + '">Nama</label><input id="pf-nama-' + p + '" maxlength="40" required="required" type="text" value="' + esc(nama) + '"/></div>' +
+    '<p class="fx-pesan" data-pf-pesan="nama"></p><div class="fx-aksi"><button class="btn" type="submit">Simpan nama</button></div></form>' +
+    '<form class="fx-kartu" data-pf="sandi" autocomplete="off" style="margin-top:18px"><h3>Ganti sandi</h3>' +
+    '<div class="fx-baris"><label for="pf-lama-' + p + '">Sandi lama</label><div class="fx-sandi-grup"><input autocomplete="current-password" id="pf-lama-' + p + '" required="required" type="password"/><button aria-label="Lihat sandi lama" class="fx-sandi-lihat" data-target="pf-lama-' + p + '" type="button">Lihat</button></div></div>' +
+    '<div class="fx-baris"><label for="pf-baru-' + p + '">Sandi baru (min. 6 karakter)</label><div class="fx-sandi-grup"><input autocomplete="new-password" id="pf-baru-' + p + '" required="required" type="password"/><button aria-label="Lihat sandi baru" class="fx-sandi-lihat" data-target="pf-baru-' + p + '" type="button">Lihat</button></div></div>' +
+    '<div class="fx-baris"><label for="pf-ulang-' + p + '">Ulangi sandi baru</label><div class="fx-sandi-grup"><input autocomplete="new-password" id="pf-ulang-' + p + '" required="required" type="password"/><button aria-label="Lihat ulangi sandi baru" class="fx-sandi-lihat" data-target="pf-ulang-' + p + '" type="button">Lihat</button></div></div>' +
+    '<p class="fx-pesan" data-pf-pesan="sandi"></p><div class="fx-aksi"><button class="btn" type="submit">Ganti sandi</button></div></form></div></div>';
+  wadah.dataset.p = p;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.fx-sandi-lihat'); if (!b) return;
+  const inp = $id(b.dataset.target); if (!inp) return;
+  const tampil = inp.type === 'password';
+  inp.type = tampil ? 'text' : 'password';
+  b.textContent = tampil ? 'Tutup' : 'Lihat';
+  b.setAttribute('aria-label', (tampil ? 'Sembunyikan' : 'Lihat') + ' sandi');
+});
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('form[data-pf]'); if (!f) return;
+  e.preventDefault();
+  const p = f.closest('[data-p]').dataset.p, jenis = f.dataset.pf, pesan = f.querySelector('[data-pf-pesan]'), btn = f.querySelector('button[type=submit]');
+  if (!URL_PW_ADMIN123){ fxPesan(pesan, 'URL server admin belum diisi.', 'err'); return; }
+  try{
+    if (jenis === 'nama'){
+      const nama = $id('pf-nama-' + p).value.replace(/\s+/g, ' ').trim();
+      if (nama.length < 2){ fxPesan(pesan, 'Nama minimal 2 karakter.', 'err'); return; }
+      fxPesan(pesan, 'Menyimpan...'); btn.disabled = true;
+      const r = await panggilGAS(URL_PW_ADMIN123, tambahKred({ action:'profil_simpan', nama:nama }));
+      if (!sukesGAS(r)){ fxPesan(pesan, (r && r.error) || 'Gagal menyimpan.', 'err'); return; }
+      kredAdmin.nama = r.nama;
+      const h = $id(p === 'b' ? 'nama-bend' : 'nama-admin'); if (h) h.textContent = r.nama;
+      renderProfil(p);
+      fxPesan(document.querySelector('#profil-' + p + ' [data-pf-pesan="nama"]'), 'Nama tersimpan.', 'ok');
+    }else{
+      const lama = $id('pf-lama-' + p).value, baru = $id('pf-baru-' + p).value, ulang = $id('pf-ulang-' + p).value;
+      if (lama !== kredAdmin.sandi){ fxPesan(pesan, 'Sandi lama tidak sesuai.', 'err'); return; }
+      if (baru.length < 6){ fxPesan(pesan, 'Sandi baru minimal 6 karakter.', 'err'); return; }
+      if (baru === lama){ fxPesan(pesan, 'Sandi baru harus berbeda dari sandi lama.', 'err'); return; }
+      if (baru !== ulang){ fxPesan(pesan, 'Ulangi sandi tidak sama.', 'err'); return; }
+      fxPesan(pesan, 'Menyimpan...'); btn.disabled = true;
+      const r = await panggilGAS(URL_PW_ADMIN123, tambahKred({ action:'ganti_sandi_admin', baru:baru }));
+      if (!sukesGAS(r)){ fxPesan(pesan, (r && r.error) || 'Gagal mengganti sandi.', 'err'); return; }
+      kredAdmin.sandi = baru;
+      f.reset();
+      fxPesan(pesan, 'Sandi diganti. Gunakan sandi baru saat masuk berikutnya.', 'ok');
+    }
+  }catch(err){ fxPesan(pesan, (err && err.message) || 'Server tidak dapat dihubungi.', 'err'); }
+  finally{ if (btn) btn.disabled = false; }
+});
+
+jalankanVerifikasi();
+
 (function (){                      // sembunyikan bar bawah saat papan ketik terbuka
   const v = document.getElementById('v-dash');
   document.addEventListener('focusin', e => { if (e.target.matches('input,select,textarea')) v.classList.add('kb'); });

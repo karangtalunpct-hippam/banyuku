@@ -8,10 +8,8 @@
 <meta name="description" content="Monggo pinarak mlebet kangge mriksa status pembayaran toya, ningali rincian tanggungan, saha nyetak bukti pembayaran piyambak.">
 <meta property="og:title" content="Cek Status Pembayaran, Tunggakan &amp; Cetak Struk - HIPPAM Tirta Kencana">
 <meta property="og:description" content="Silahkan masuk untuk memeriksa status pembayaran air, melihat rincian tunggakan, dan mencetak struk secara mandiri.">
-<meta property="og:image" content="https://lh3.googleusercontent.com/d/1xxxxxx">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="300">
-<meta property="og:image:height" content="300">
+<meta property="og:image" content="https://github.com/karangtalunpct-hippam/banyuku/blob/main/ikon_hippam.png?raw=true">
+<meta property="og:image:type" content="image/png">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4C32 4 12 26 12 40a20 20 0 0 0 40 0C52 26 32 4 32 4z' fill='%230B63D1'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -95,6 +93,14 @@
 <!-- ======================================================= -->
 <!-- LAYAR 2 : LOGIN ANGGOTA                                 -->
 <!-- ======================================================= -->
+<main class='layar hp' id='v-verif'>
+  <div class='topbar'>
+    <div class='logo kecil'><svg><use href='#ikon-tetes'/></svg><div><span class='nama'>HIPPAM</span><span class='sub'>Tirta Kencana</span></div></div>
+  </div>
+  <section aria-live='polite' class='kartu-verif' id='verif-isi'><p class='verif-tunggu'>Memeriksa struk&#8230;</p></section>
+  <button class='btn' id='verif-portal' type='button'>Buka Portal HIPPAM</button>
+</main>
+
 <main class='layar hp' id='v-anggota'>
   <div class='topbar'>
     <button class='btn-kembali' onclick='pindahLayar(&apos;v-portal&apos;)'>&#8249; Kembali ke Pilihan Pintu</button>
@@ -163,8 +169,10 @@
       <h1>HIPPAM TIRTA KENCANA</h1>
       <p class='sapaan'><span id='dash-ikon'>👋</span> <em id='dash-sapaan'>Selamat Datang</em>, <b id='dash-nama'>-</b></p>
       <p class='hdr-id'><svg viewBox='0 0 24 24'><path d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z'/></svg><span>ID Anggota Anda adalah <b id='dash-id'>-</b></span></p>
+      <span class='hdr-judul-tab' id='hdr-judul-tab'></span>
     </div>
     <div class='hdr-kanan'>
+      <button aria-expanded='false' aria-haspopup='true' aria-label='Pengumuman' class='btn-info' hidden='hidden' id='btn-info' type='button'><svg aria-hidden='true' viewBox='0 0 24 24'><path d='M12 22a2.2 2.2 0 0 0 2.2-2.2H9.800A2.200 2.200 0 0 0 12 22zm6.500-6.200v-5a6.500 6.500 0 0 0-5-6.300V4a1.500 1.500 0 0 0-3 0v.500a6.500 6.500 0 0 0-5 6.300v5L3.800 18v1h16.400v-1z'/></svg><span class='lbl'>Info</span><span class='lb'>0</span></button>
       <button aria-expanded='false' aria-haspopup='true' aria-label='Bantuan' class='btn-bantuan' onclick='bukaBantuan(this)' type='button'><svg aria-hidden='true' viewBox='0 0 24 24'><path d='M12 2a8 8 0 0 0-8 8v6a3 3 0 0 0 3 3h1v-7H6v-2a6 6 0 0 1 12 0v2h-2v7h2l-.5 1.500a3 3 0 0 1-2.700 1.500H13v-2h2.300l.2-.5H17a3 3 0 0 0 3-3v-6a8 8 0 0 0-8-8z'/></svg><span class='lbl'>Bantuan</span></button>
       <button aria-label='Logout' class='btn-keluar' onclick='keluar()' type='button'><span class='lbl'>Logout</span> <svg aria-hidden='true' viewBox='0 0 24 24'><path d='M10 3H4v18h6v-2H6V5h4zm5 4-1.4 1.4L16.2 11H9v2h7.2l-2.6 2.6L15 17l5-5z'/></svg></button>
       <svg aria-hidden='true' class='hdr-tetes' viewBox='0 0 64 64'><use href='#ikon-tetes-putih'/></svg>
@@ -242,7 +250,6 @@
         </div>
       </div>
       <div class='kartu-pem hijau kartu-lebar' id='kartu-status'>
-        <svg aria-hidden='true' class='dekor' preserveAspectRatio='xMaxYMax slice' viewBox='0 0 300 120'><path d='M0 100C60 70 110 40 170 70S260 100 300 50V120H0Z' fill='rgba(80,160,240,.16)'/><path d='M80 120C140 90 200 104 300 70V120Z' fill='rgba(80,160,240,.24)'/></svg>
         <span class='ik-bulat besar hijau'><svg viewBox='0 0 24 24'><path d='M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.8 7.2 19.4 5.8z'/></svg></span>
         <div class='pem-isi'><small></small><b></b><span class='ket'></span></div>
       </div>
@@ -288,7 +295,7 @@
     <div class='tab' data-tab='rekap'>
       <div class='kop'>
         <b class='kop-nama'>HIPPAM &quot;TIRTA KENCANA&quot;</b>
-        <span>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
+        <span class='kop-alamat'>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
         <h2>REKAPITULASI TAHUNAN PEMAKAIAN DAN PEMBAYARAN AIR</h2>
         <p>Rincian pemakaian dan pembayaran HIPPAM selama Tahun <b id='kop-tahun'></b>.</p>
         <p>ID Anggota: <b id='kop-id'></b> | Nama: <b id='kop-nama'></b></p>
@@ -425,7 +432,7 @@
         </div>
       </div>
       <div class='akun-aksi no-print'>
-        <button aria-haspopup='true' class='baris-aksi' id='btn-cs-akun' type='button'><span class='ik-aksi'><svg aria-hidden='true' viewBox='0 0 24 24'><path d='M12 2a8 8 0 0 0-8 8v6a3 3 0 0 0 3 3h1v-7H6v-2a6 6 0 0 1 12 0v2h-2v7h2l-.5 1.500a3 3 0 0 1-2.700 1.500H13v-2h2.300l.2-.5H17a3 3 0 0 0 3-3v-6a8 8 0 0 0-8-8z'/></svg></span><span class='lt-aksi'>Hubungi CS / Bantuan</span><span aria-hidden='true' class='pnh-aksi'>&#8250;</span></button>
+        <button aria-haspopup='true' class='baris-aksi' id='btn-cs-akun' type='button'><span class='ik-bulat'><svg aria-hidden='true' viewBox='0 0 24 24'><path d='M12 2a8 8 0 0 0-8 8v6a3 3 0 0 0 3 3h1v-7H6v-2a6 6 0 0 1 12 0v2h-2v7h2l-.5 1.500a3 3 0 0 1-2.700 1.500H13v-2h2.300l.2-.5H17a3 3 0 0 0 3-3v-6a8 8 0 0 0-8-8z'/></svg></span><span class='lt-aksi'><b>Hubungi CS / Bantuan</b></span><span aria-hidden='true' class='pnh-aksi'>&#8250;</span></button>
         <button class='baris-aksi keluar' id='btn-keluar-akun' type='button'><span class='ik-aksi'><svg aria-hidden='true' viewBox='0 0 24 24'><path d='M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5v-2H5V5h5zm6.300 4.300-1.400 1.400 2.300 2.300H9v2h8.200l-2.300 2.300 1.400 1.400 4.700-4.700z'/></svg></span><span class='lt-aksi'>Keluar</span></button>
       </div>
     </div>
@@ -477,6 +484,7 @@
   <nav class='menu'>
     <button class='aktif' data-tab='input'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z'/></svg>Input Pencatatan</button>
     <button data-tab='rekap'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M6 2h9l5 5v15H6zM14 3.5V8h4.5zM9 12h8v1.5H9zm0 3.5h8V17H9z' fill-rule='evenodd'/></svg>Rekap Siap Cetak (A4)</button>
+    <button data-tab='profil'><svg aria-hidden='true' viewBox='0 0 24 24'><path d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.300 0-8 1.700-8 5v1h16v-1c0-3.300-4.700-5-8-5z'/></svg>Profil</button>
   </nav>
 
   <section class='panel'>
@@ -556,19 +564,12 @@
           <span class='jr-atas'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 10h14v10H5z' fill-rule='evenodd'/></svg>REKAPITULASI PEMAKAIAN AIR HIPPAM</span>
           <span>Periode Bulan: <b id='periode-rekap'></b></span>
         </div>
-        <div class='menu-cetak'>
-          <button aria-haspopup='true' class='btn hijau' id='btn-menu-cetak' type='button'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M6 3h12v5H6zM5 9h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2zm4 6v4h6v-4z' fill-rule='evenodd'/></svg>Cetak / Simpan PDF (A4) <i class='panah'>&#9662;</i></button>
-          <div class='menu-cetak-isi' id='menu-cetak-isi'>
-            <button data-mode='cetak' type='button'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M6 3h12v5H6zM5 9h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2zm4 6v4h6v-4z' fill-rule='evenodd'/></svg>Cetak A4</button>
-            <button data-mode='pdf' type='button'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M6 2h9l5 5v15H6zM14 3.5V8h4.5zM9 12h8v1.5H9zm0 3.5h8V17H9z' fill-rule='evenodd'/></svg>Simpan sebagai PDF</button>
-          </div>
-        </div>
       </div>
       <div class='status-bar warn no-print' id='peringatan-rekap' style='display:none'></div>
 
       <div class='kop'>
         <b class='kop-nama'>HIPPAM &quot;TIRTA KENCANA&quot;</b>
-        <span>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
+        <span class='kop-alamat'>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
         <h2 id='judul-rekap'>REKAP PENCATATAN METER AIR</h2>
         <p id='petugas-rekap'></p>
       </div>
@@ -592,6 +593,16 @@
         </div>
       </div>
 
+      <div class='aksi-bawah-cat aksi-bawah-rekap no-print'>
+        <div class='menu-cetak'>
+          <button aria-haspopup='true' class='btn hijau' id='btn-menu-cetak' type='button'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M6 3h12v5H6zM5 9h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2zm4 6v4h6v-4z' fill-rule='evenodd'/></svg>Cetak / Simpan PDF (A4) <i class='panah'>&#9662;</i></button>
+          <div class='menu-cetak-isi' id='menu-cetak-isi'>
+            <button data-mode='cetak' type='button'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M6 3h12v5H6zM5 9h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2zm4 6v4h6v-4z' fill-rule='evenodd'/></svg>Cetak A4</button>
+            <button data-mode='pdf' type='button'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M6 2h9l5 5v15H6zM14 3.5V8h4.5zM9 12h8v1.5H9zm0 3.5h8V17H9z' fill-rule='evenodd'/></svg>Simpan sebagai PDF</button>
+          </div>
+        </div>
+      </div>
+
       <div class='catatan'>
         <p>* Rekap ini memuat data stan meter yang telah disimpan oleh petugas pencatat.</p>
         <div class='ttd'>
@@ -601,6 +612,10 @@
           <p><b id='ttd-petugas'>-</b></p>
         </div>
       </div>
+    </div>
+
+    <div class='tab' data-tab='profil'>
+      <div id='profil-c'></div>
     </div>
 
   </section>
@@ -628,9 +643,9 @@
       <button data-menu='Buku Kas Umum' data-view='bv-bku'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M5 2h11a2 2 0 0 1 2 2v2h1a1 1 0 0 1 1 1v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 4v2h8V6zm0 5v2h5v-2zm0 4v2h8v-2z' fill-rule='evenodd'/></svg>Buku Kas Umum</button>
       <button data-menu='Rekap Pemakaian Air' data-view='bv-rekap'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M12 2.5C12 2.5 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z'/></svg>Rekap Pemakaian Air</button>
       <button data-menu='Laporan 1 Tahunan' data-view='bv-lap'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 10h14v10H5z' fill-rule='evenodd'/></svg>Laporan 1 Tahunan</button>
-      <button data-menu='Pengumuman'><svg viewBox='0 0 24 24'><path d='M3 10v4h3l5 4V6L6 10zm13 2a4 4 0 0 0-2-3.5v7A4 4 0 0 0 16 12z'/></svg>Pengumuman</button>
-      <button data-menu='Pengaturan'><svg viewBox='0 0 24 24'><path d='M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 4-2-.6a7 7 0 0 0-.6-1.5l1-1.8-2-2-1.8 1a7 7 0 0 0-1.5-.6L13 3h-2l-.6 2.5a7 7 0 0 0-1.5.6l-1.8-1-2 2 1 1.8a7 7 0 0 0-.6 1.5L3 11v2l2.5.6c.1.5.3 1 .6 1.5l-1 1.8 2 2 1.8-1c.5.3 1 .5 1.5.6L11 21h2l.6-2.5c.5-.1 1-.3 1.5-.6l1.8 1 2-2-1-1.8c.3-.5.5-1 .6-1.5L21 13z'/></svg>Pengaturan<svg class='panah' viewBox='0 0 24 24'><path d='M9 6l6 6-6 6'/></svg></button>
-      <button data-menu='Profil Admin'><svg viewBox='0 0 24 24'><path d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z'/></svg>Profil Admin</button>
+      <button data-menu='Pengumuman' data-view='bv-info'><svg viewBox='0 0 24 24'><path d='M3 10v4h3l5 4V6L6 10zm13 2a4 4 0 0 0-2-3.5v7A4 4 0 0 0 16 12z'/></svg>Pengumuman</button>
+      <button data-menu='Pengaturan' data-view='bv-atur'><svg viewBox='0 0 24 24'><path d='M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 4-2-.6a7 7 0 0 0-.6-1.5l1-1.8-2-2-1.8 1a7 7 0 0 0-1.5-.6L13 3h-2l-.6 2.5a7 7 0 0 0-1.5.6l-1.8-1-2 2 1 1.8a7 7 0 0 0-.6 1.5L3 11v2l2.5.6c.1.5.3 1 .6 1.5l-1 1.8 2 2 1.8-1c.5.3 1 .5 1.5.6L11 21h2l.6-2.5c.5-.1 1-.3 1.5-.6l1.8 1 2-2-1-1.8c.3-.5.5-1 .6-1.5L21 13z'/></svg>Pengaturan<svg class='panah' viewBox='0 0 24 24'><path d='M9 6l6 6-6 6'/></svg></button>
+      <button data-menu='Profil Admin' data-view='bv-profil'><svg viewBox='0 0 24 24'><path d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z'/></svg>Profil Admin</button>
       <button data-menu='Keluar'><svg viewBox='0 0 24 24'><path d='M10 3H4v18h6v-2H6V5h4zm5 4-1.4 1.4L16.2 11H9v2h7.2l-2.6 2.6L15 17l5-5z'/></svg>Keluar</button>
     </nav>
   </aside>
@@ -775,7 +790,7 @@
 
         <div class='kop'>
           <b class='kop-nama'>HIPPAM &quot;TIRTA KENCANA&quot;</b>
-          <span>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
+          <span class='kop-alamat'>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
           <h2 id='bend-judul'>REKAPITULASI TAGIHAN AIR</h2>
           <p id='bend-sub'></p>
         </div>
@@ -848,7 +863,7 @@
 
       <div class='kop'>
         <b class='kop-nama'>HIPPAM &quot;TIRTA KENCANA&quot;</b>
-        <span>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
+        <span class='kop-alamat'>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
         <h2 id='bku-judul'></h2>
         <p id='bku-sub'></p>
       </div>
@@ -881,7 +896,7 @@
           <p class='tgl-cetak'></p>
           <p>Bendahara HIPPAM</p>
           <div class='ruang'></div>
-          <p><b>(................................)</b></p>
+          <p><b class='ttd-nama'>(................................)</b></p>
         </div>
       </div>
 
@@ -897,7 +912,7 @@
 
       <div class='kop'>
         <b class='kop-nama'>HIPPAM &quot;TIRTA KENCANA&quot;</b>
-        <span>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
+        <span class='kop-alamat'>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
         <h2 id='rekap-judul'></h2>
         <p id='rekap-sub'></p>
       </div>
@@ -913,7 +928,7 @@
             <div class='ring-grid'>
               <div class='ring'><span class='ring-ik b'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M12 2.5C12 2.5 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z'/></svg></span><div><small>Total Pemakaian</small><b id='rkb-pakai'>0 m&#179;</b></div></div>
               <div class='ring'><span class='ring-ik b'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 9v2h16V9z' fill-rule='evenodd'/></svg></span><div><small>Total Tagihan</small><b id='rkb-tagihan'>Rp 0</b></div></div>
-              <div class='ring hijau'><span class='ring-ik h'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.500 14.500L6 12l1.400-1.400 3.100 3.100 6.100-6.100L18 9z'/></svg></span><div><small>Total Penerimaan</small><b id='rkb-terima'>Rp 0</b></div></div>
+              <div class='ring hijau'><span class='ring-ik h'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.500 14.500L6 12l1.400-1.400 3.100 3.100 6.100-6.100L18 9z'/></svg></span><div><small>Total Terbayar</small><b id='rkb-terima'>Rp 0</b></div></div>
               <div class='ring biru'><span class='ring-ik b'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><ellipse cx='12' cy='6' rx='8' ry='3'/><path d='M4 8.500v3.500c0 1.700 3.600 3 8 3s8-1.300 8-3V8.500C18.400 10 15.400 11 12 11S5.600 10 4 8.500zM4 14.500V18c0 1.700 3.600 3 8 3s8-1.300 8-3v-3.500c-1.600 1.500-4.600 2.500-8 2.500s-6.400-1-8-2.500z'/></svg></span><div><small>Saldo Akhir</small><b id='rkb-saldo'>Rp 0</b></div></div>
             </div>
           </div>
@@ -923,18 +938,19 @@
             <button class='btn garis kecil no-print' id='rekap-semua' type='button'>Lihat Semua &#8250;</button></div>
           <div class='tabel-wrap'>
             <table class='tbl-rekap'>
-              <thead><tr><th class='c'>No</th><th class='c'>Bulan</th><th class='c'>Pemakaian (m&#179;)</th><th class='c'>Tagihan (Rp)</th><th class='c'>Penerimaan (Rp)</th><th class='c'>Status</th></tr></thead>
+              <thead><tr><th class='c'>No</th><th class='c'>Bulan</th><th class='c'>Pemakaian (m&#179;)</th><th class='c'>Tagihan (Rp)</th><th class='c'>Terbayar (Rp)</th><th class='c'>Sisa Tagihan (Rp)</th></tr></thead>
               <tbody id='isi-rekap-air'></tbody>
               <tfoot class='tfoot-cetak' id='foot-rekap-air'></tfoot>
             </table>
           </div>
+          <p class='catatan-sisa'>Sisa tagihan = tagihan bulan itu yang belum terbayar, per tanggal <b id='rekap-posisi'></b>. Terbayar dihitung menurut bulan tagihan, bukan tanggal uang masuk (kas ada di BKU).</p>
         </div>
       <div class='catatan'>
         <div class='ttd'>
           <p class='tgl-cetak'></p>
           <p>Bendahara HIPPAM</p>
           <div class='ruang'></div>
-          <p><b>(................................)</b></p>
+          <p><b class='ttd-nama'>(................................)</b></p>
         </div>
       </div>
 
@@ -950,7 +966,7 @@
 
       <div class='kop'>
         <b class='kop-nama'>HIPPAM &quot;TIRTA KENCANA&quot;</b>
-        <span>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
+        <span class='kop-alamat'>Dusun Karangtalun, Desa Gedompol, Kec. Donorojo</span>
         <h2 id='lap-judul'></h2>
         <p id='lap-sub'></p>
       </div>
@@ -985,6 +1001,7 @@
               <tfoot id='foot-arus'></tfoot>
             </table>
           </div>
+          <p class='catatan-sisa'>Arus kas berdasar tanggal transaksi di BKU (dasar kas). Rekap Pemakaian Air berdasar bulan tagihan, sehingga angkanya tidak selalu sama.</p>
         </div>
         <div class='lap-bawah'>
           <div class='kotak-isi'>
@@ -998,7 +1015,7 @@
           </div>
           <div class='lap-samping'>
             <div class='kotak-isi donat-kotak'>
-              <div class='kotak-kepala'><h3>Status Pembayaran</h3></div>
+              <div class='kotak-kepala'><h3>Status Pembayaran</h3><small class='sub-donat'>per anggota-bulan</small></div>
               <div class='donut' id='lap-donat'></div>
               <div class='legenda tengah'><span><i class='dot hijau'></i>Lunas</span><span><i class='dot oranye'></i>Belum Lunas</span></div>
             </div>
@@ -1010,10 +1027,29 @@
           <p class='tgl-cetak'></p>
           <p>Bendahara HIPPAM</p>
           <div class='ruang'></div>
-          <p><b>(................................)</b></p>
+          <p><b class='ttd-nama'>(................................)</b></p>
         </div>
       </div>
 
+      </div>
+    </section>
+
+    <section class='bview' id='bv-info'>
+      <div class='panel-bend vw-panel no-print'>
+        <div class='vw-kepala'><div class='vw-judul'><h2>Pengumuman</h2></div></div>
+        <div class='fx-kolom'><div id='pgm-form-wadah'></div><div><div class='fx-kartu'><h3>Daftar pengumuman</h3><div id='pgm-daftar'></div></div></div></div>
+      </div>
+    </section>
+    <section class='bview' id='bv-atur'>
+      <div class='panel-bend vw-panel no-print'>
+        <div class='vw-kepala'><div class='vw-judul'><h2>Pengaturan</h2></div></div>
+        <div id='atur-isi'></div>
+      </div>
+    </section>
+    <section class='bview' id='bv-profil'>
+      <div class='panel-bend vw-panel no-print'>
+        <div class='vw-kepala'><div class='vw-judul'><h2>Profil Admin</h2></div></div>
+        <div id='profil-b'></div>
       </div>
     </section>
 
@@ -1052,6 +1088,7 @@
 
 
 <!-- Pustaka pembuat QR Code (butuh internet; bila gagal dimuat, kotak QR kosong ditampilkan) -->
+<div aria-label='Pengumuman' class='info-pop no-print' hidden='hidden' id='info-pop' role='dialog'><h4>Pengumuman</h4><div id='info-isi'></div></div>
 <div aria-label='Bantuan' class='bantuan-pop no-print' hidden='hidden' id='bantuan-pop' role='dialog'>
   <div class='bp-judul'><b>Bantuan</b><small>Hubungi petugas HIPPAM lewat WhatsApp</small></div>
   <button class='hl-wa' data-wa='2' onclick='bukaWA(2)' type='button'><svg viewBox='0 0 24 24'><path d='M12 2a10 10 0 0 0-8.600 15L2 22l5.200-1.400A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.200 14.800l-.4-.2-2.600.7.700-2.500-.2-.4A8 8 0 0 1 12 4zm-3 3.500c-.3 0-.7.300-.9.700-.5.900-.2 2.200 1 3.800 1.500 2 3.100 3 4.600 3.300.9.200 1.800-.3 2-1l.1-.7-1.800-.9-.7.800c-1-.4-2-1.200-2.600-2.400l.6-.8-.8-1.900z'/></svg><span><b>Admin 2 <i class='hl-area' data-wa='2'></i></b><small class='wa-no' data-wa='2'>-</small><em>Dusun Karangtalun dan sekitarnya</em></span></button>
