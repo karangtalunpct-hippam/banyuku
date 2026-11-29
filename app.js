@@ -526,6 +526,7 @@ function renderStruk(){
   const b = DATA.bulan[Number(document.getElementById('pilih-bulan-struk').value)];
   const s = statusDari(b);
   const lunas = s.kelas === 'lunas';
+  const nol = s.kelas === 'nol';          // 0 pemakaian / tidak ada tagihan - bukan "belum lunas", jadi tak boleh dapat kalimat peringatan bayar
   const air = b.tagihan - b.admin;
   const tglCetak = new Date().toLocaleDateString('id-ID', { day:'2-digit', month:'2-digit', year:'numeric' });
   const idxBln = Number(document.getElementById('pilih-bulan-struk').value);
@@ -536,17 +537,21 @@ function renderStruk(){
   const logoKop = '<div class="st-logo"><svg><use href="#ikon-tetes"/></svg></div><div class="st-gar"></div>';
   const ikPita = lunas
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/><path d="M14 3l5 5v3"/><path d="M8 11h6M8 15h3"/><circle cx="17.5" cy="17.5" r="4" fill="#0B63D1"/><path d="M15.7 17.5l1.4 1.4 2.4-2.6"/></svg>'
+    : nol
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/><path d="M14 3l5 5v3"/><path d="M8 11h6M8 15h3"/><circle cx="17.5" cy="17.5" r="4" fill="#4D6586"/><path d="M15.7 17.5h3.6"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/><path d="M14 3l5 5v3"/><path d="M8 11h6M8 15h3"/><circle cx="17.5" cy="17.5" r="4" fill="#C25E00"/><path d="M17.5 15.5v2.4M17.5 19.6v.1"/></svg>';
   const ikSts = lunas
     ? '<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="23" fill="#0B63D1"/><path d="M12 24l8 8 14-16" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : nol
+    ? '<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="23" fill="#4D6586"/><path d="M15 23h16" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg>'
     : '<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="23" fill="#C25E00"/><path d="M23 12v13M23 32v2" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg>';
   document.getElementById('struk').innerHTML = `
     <div class="st-kop">${logoKop}
       <div><div class="st-a">HIPPAM</div><div class="st-b">TIRTA KENCANA</div>
         <div class="st-c">${esc(alamatStruk())}${hotlineStruk() ? '<br/>Hotline WA: ' + esc(hotlineStruk()) : ''}</div></div>
     </div>
-    <div class="st-pita${lunas ? '' : ' bl'}">${ikPita}<div class="g"></div>
-      <div><b>${lunas ? 'BUKTI PEMBAYARAN' : 'RINCIAN TAGIHAN'}</b><small>${lunas ? 'TAGIHAN AIR BERSIH' : 'BUKAN BUKTI PEMBAYARAN'}</small></div></div>
+    <div class="st-pita${lunas ? '' : nol ? ' nol' : ' bl'}">${ikPita}<div class="g"></div>
+      <div><b>${lunas ? 'BUKTI PEMBAYARAN' : nol ? 'TIDAK ADA TAGIHAN' : 'RINCIAN TAGIHAN'}</b><small>${lunas ? 'TAGIHAN AIR BERSIH' : nol ? 'PEMAKAIAN 0 M&sup3;' : 'BUKAN BUKTI PEMBAYARAN'}</small></div></div>
     <div class="st-isi">
       ${lunas ? '<div class="baris"><span>No. Transaksi</span><b>' + trx + '</b></div>' : ''}
       <div class="baris"><span>ID Anggota</span><b>${esc(DATA.id)}</b></div>
@@ -559,15 +564,16 @@ function renderStruk(){
       <div class="st-sek"></div>
       <div class="baris"><span>Tagihan Air</span><b>${rp(air)}</b></div>
       <div class="baris"><span>Biaya Admin</span><b>${rp(b.admin)}</b></div>
-      <div class="total${lunas ? '' : ' bl'}"><span>${lunas ? 'TOTAL BAYAR' : 'TOTAL TAGIHAN'}</span><b>${rp(b.tagihan)}</b></div>
+      <div class="total${lunas ? '' : nol ? ' nol' : ' bl'}"><span>${lunas ? 'TOTAL BAYAR' : 'TOTAL TAGIHAN'}</span><b>${rp(b.tagihan)}</b></div>
       <div class="st-tb">Terbilang: <i>${terbilangRp(b.tagihan)}</i></div>
       ${kurang ? '<div class="baris"><span>Sudah dibayar</span><b>' + rp(b.dibayar) + '</b></div><div class="baris"><span>Sisa tagihan</span><b>' + rp(sisa) + '</b></div>' : ''}
       ${lunas && b.tgl ? '<div class="baris"><span>Tgl Bayar</span><b>' + tglBayarTeks(b.tgl, true) + '</b></div>' : ''}
     </div>
-    <div class="st-sts${lunas ? '' : ' bl'}">${ikSts}<div><b>${s.teks.toUpperCase()}</b><small>${lunas ? 'Pembayaran diterima' : 'Segera lakukan pembayaran'}</small></div></div>
+    <div class="st-sts${lunas ? '' : nol ? ' nol' : ' bl'}">${ikSts}<div><b>${s.teks.toUpperCase()}</b><small>${lunas ? 'Pembayaran diterima' : nol ? 'Tidak ada tagihan bulan ini' : 'Segera lakukan pembayaran'}</small></div></div>
     ${lunas ? '<div class="st-ver"><div class="qr-kotak" id="qr-kotak"></div><div class="st-t"><b>Verifikasi keaslian</b>Scan QR dengan kamera HP untuk memeriksa keaslian struk ini di sistem HIPPAM.</div></div>' : ''}
-    <div class="tengah${lunas ? '' : ' bl'}">Tgl Cetak: ${tglCetak}<br/>
+    <div class="tengah${lunas ? '' : nol ? ' nol' : ' bl'}">Tgl Cetak: ${tglCetak}<br/>
       ${lunas ? '<b>Struk ini adalah bukti pembayaran yang sah</b><br/>Terima kasih atas pembayaran tepat waktu'
+              : nol ? '<b>Tidak ada tagihan untuk bulan ini</b> (pemakaian 0 m&sup3;)'
               : '<b>Belum lunas: ini rincian tagihan, bukan bukti pembayaran</b>'}
     </div>`;
 
@@ -753,7 +759,8 @@ function renderSemua(){
   document.getElementById('dash-nama').textContent = DATA.nama;
   document.getElementById('dash-id').textContent = DATA.id;
   const sel = document.getElementById('pilih-bulan-struk');
-  sel.innerHTML = BULAN.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+  sel.innerHTML = DATA.bulan.map((b, i) => ({ b, i })).filter(x => !x.b.depan)
+    .map(x => `<option value="${x.i}">${BULAN[x.i]}</option>`).join('');
   sel.value = bulanBerjalan;
   renderRingkas(); renderPemakaian(); renderStatus(); renderStruk(); renderRekapAnggota(); renderKartu();
   perbaruiSapaan();
@@ -2595,20 +2602,13 @@ function renderProfil(p){
     '<div class="fx-baris"><label for="pf-nama-' + p + '">Nama</label><input id="pf-nama-' + p + '" maxlength="40" required="required" type="text" value="' + esc(nama) + '"/></div>' +
     '<p class="fx-pesan" data-pf-pesan="nama"></p><div class="fx-aksi"><button class="btn" type="submit">Simpan nama</button></div></form>' +
     '<form class="fx-kartu" data-pf="sandi" autocomplete="off" style="margin-top:18px"><h3>Ganti sandi</h3>' +
-    '<div class="fx-baris"><label for="pf-lama-' + p + '">Sandi lama</label><div class="fx-sandi-grup"><input autocomplete="current-password" id="pf-lama-' + p + '" required="required" type="password"/><button aria-label="Lihat sandi lama" class="fx-sandi-lihat" data-target="pf-lama-' + p + '" type="button">Lihat</button></div></div>' +
-    '<div class="fx-baris"><label for="pf-baru-' + p + '">Sandi baru (min. 6 karakter)</label><div class="fx-sandi-grup"><input autocomplete="new-password" id="pf-baru-' + p + '" required="required" type="password"/><button aria-label="Lihat sandi baru" class="fx-sandi-lihat" data-target="pf-baru-' + p + '" type="button">Lihat</button></div></div>' +
-    '<div class="fx-baris"><label for="pf-ulang-' + p + '">Ulangi sandi baru</label><div class="fx-sandi-grup"><input autocomplete="new-password" id="pf-ulang-' + p + '" required="required" type="password"/><button aria-label="Lihat ulangi sandi baru" class="fx-sandi-lihat" data-target="pf-ulang-' + p + '" type="button">Lihat</button></div></div>' +
+    '<div class="fx-baris"><label for="pf-lama-' + p + '">Sandi lama</label><input autocomplete="current-password" id="pf-lama-' + p + '" required="required" type="password"/></div>' +
+    '<div class="fx-baris"><label for="pf-baru-' + p + '">Sandi baru (min. 6 karakter)</label><input autocomplete="new-password" id="pf-baru-' + p + '" required="required" type="password"/></div>' +
+    '<div class="fx-baris"><label for="pf-ulang-' + p + '">Ulangi sandi baru</label><input autocomplete="new-password" id="pf-ulang-' + p + '" required="required" type="password"/></div>' +
     '<p class="fx-pesan" data-pf-pesan="sandi"></p><div class="fx-aksi"><button class="btn" type="submit">Ganti sandi</button></div></form></div></div>';
   wadah.dataset.p = p;
+  pasangMataSandi();
 }
-document.addEventListener('click', e => {
-  const b = e.target.closest('.fx-sandi-lihat'); if (!b) return;
-  const inp = $id(b.dataset.target); if (!inp) return;
-  const tampil = inp.type === 'password';
-  inp.type = tampil ? 'text' : 'password';
-  b.textContent = tampil ? 'Tutup' : 'Lihat';
-  b.setAttribute('aria-label', (tampil ? 'Sembunyikan' : 'Lihat') + ' sandi');
-});
 document.addEventListener('submit', async e => {
   const f = e.target.closest('form[data-pf]'); if (!f) return;
   e.preventDefault();

@@ -113,7 +113,7 @@
   }
   .kartu h2{font-size:1.5rem;line-height:1.25;margin-bottom:20px}
   .kartu input{
-    width:100%;padding:12px 14px;margin-bottom:14px;
+    display: flex;width:100%;padding:12px 14px;margin-bottom:14px;
     border:1px solid var(--c-biru-lembut);border-radius:8px;font-size:.9rem;
   }
   .btn-login{
@@ -255,6 +255,7 @@
   .struk .st-c{font-size:.7rem;color:var(--c-netral-utama);margin-top:2px;line-height:1.35}
   .struk .st-pita{margin:6px 14px 4px;border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:12px;color:#fff;background:var(--c-biru-utama)}
   .struk .st-pita.bl{background:var(--c-oranye-gelap)}
+  .struk .st-pita.nol{background:var(--c-netral-utama)}
   .struk .st-pita svg{flex:none;width:30px;height:30px}
   .struk .st-pita .g{width:1px;height:28px;background:rgba(255,255,255,.5)}
   .struk .st-pita b{display:block;font-size:1.05rem}
@@ -268,6 +269,8 @@
   .struk .total b{font-size:1.25rem;color:var(--c-biru-gelap);text-align:right}
   .struk .total.bl{background:var(--c-oranye-terang)}
   .struk .total.bl b{color:var(--c-oranye-gelap)}
+  .struk .total.nol{background:var(--c-netral-terang)}
+  .struk .total.nol b{color:var(--c-netral-gelap)}
   .struk .st-tb{font-size:.8rem;color:var(--c-netral-utama);padding:0 2px 4px}
   .struk .st-tb i{color:var(--c-netral-gelap)}
   .struk .st-sts{display:flex;align-items:center;gap:12px;padding:8px 18px 2px}
@@ -275,6 +278,7 @@
   .struk .st-sts b{display:block;font-style:italic;font-size:1.1rem;color:var(--c-biru-utama)}
   .struk .st-sts small{display:block;text-align:left;margin:0;font-style:italic;color:var(--c-biru-utama)}
   .struk .st-sts.bl b,.struk .st-sts.bl small{color:var(--c-oranye-gelap)}
+  .struk .st-sts.nol b,.struk .st-sts.nol small{color:var(--c-netral-utama)}
   .struk .st-ver{display:flex;gap:14px;align-items:center;padding:10px 18px 4px}
   .struk .qr-kotak{flex:none;width:112px;height:112px;display:grid;place-items:center;overflow:hidden;border:2px solid var(--c-biru-utama);border-radius:10px;padding:5px;background:#fff;color:var(--c-netral-utama);font-weight:700}
   .struk .qr-kotak img,.struk .qr-kotak canvas{max-width:100%;height:auto}
@@ -283,6 +287,7 @@
   .struk .tengah{text-align:center;font-size:.74rem;color:var(--c-netral-utama);padding:6px 18px 0;line-height:1.5}
   .struk .tengah b{color:var(--c-biru-utama)}
   .struk .tengah.bl b{color:var(--c-oranye-gelap)}
+  .struk .tengah.nol b{color:var(--c-netral-gelap)}
 
   /* Pencatat: kolom aktif & navigasi */
   .in-akhir{
@@ -1394,11 +1399,6 @@ img,video,canvas,iframe{max-width:100%}
 .fx-baris small{font-size:.78rem;color:var(--c-netral-utama)}
 .fx-dua{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:520px){.fx-dua{grid-template-columns:1fr}}
-.fx-sandi-grup{display:flex;gap:8px;align-items:stretch}
-.fx-sandi-grup input{flex:1 1 auto;min-width:0}
-.fx-sandi-lihat{flex:0 0 auto;padding:0 14px;border:1px solid var(--c-biru-lembut);border-radius:12px;background:#fff;color:var(--c-biru-utama);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap}
-.fx-sandi-lihat:hover{background:var(--c-biru-terang)}
-.fx-sandi-lihat:focus-visible{outline:2px solid var(--c-biru-utama);outline-offset:1px}
 .fx-cek{display:flex;align-items:center;gap:8px;font-size:.9rem;margin-bottom:12px}
 .fx-cek input{width:18px;height:18px;margin:0}
 .fx-pesan{min-height:1.3em;margin:0 0 10px;font-size:.88rem;color:var(--c-netral-utama)}
@@ -1438,7 +1438,7 @@ img,video,canvas,iframe{max-width:100%}
 
 /* ===== Tombol Lihat / Tutup pada kolom password ===== */
 .kolom-sandi input{padding-right:74px}
-.kolom-sandi .mata-sandi{width:auto;height:32px;padding:0 12px;border-radius:999px;background:var(--c-biru-terang);color:var(--c-biru-utama);font:inherit;font-size:.78rem;font-weight:700;letter-spacing:.2px}
+.kolom-sandi .mata-sandi{width:auto;height:32px;padding:0 12px;border-radius:12px;background:var(--c-biru-terang);color:var(--c-biru-utama);font:inherit;font-size:.78rem;font-weight:700;letter-spacing:.2px}
 .kolom-sandi .mata-sandi:hover{background:var(--c-biru-lembut)}
 .kolom-sandi .mata-sandi.buka{background:var(--c-biru-utama);color:#fff}
 

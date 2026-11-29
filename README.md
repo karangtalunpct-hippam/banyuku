@@ -1,12 +1,36 @@
-# HIPPAM Tirta Kencana
+# HIPPAM Tirta Kencana — Deploy Netlify
 
-Portal anggota, pencatat meter (Admin 2/3), dan bendahara (Admin 1). Berkas statis: `index.html` (struktur), `style.css` (tampilan), `app.js` (logika).
+Dashboard anggota, petugas pencatat meter (Admin 2/3), dan bendahara (Admin 1)
+HIPPAM Tirta Kencana, Dusun Karangtalun, Desa Gedompol, Donorojo. Hasil
+konversi dari template Blogger (HIPPAM-38.xml), sudah dibersihkan dari skrip
+`b:skin`/`b:widget`/CDATA khusus Blogger — murni HTML + CSS + JS biasa.
 
-## Deploy ke Netlify lewat GitHub
-1. Buat repositori GitHub, lalu unggah `index.html`, `style.css`, `app.js`, `netlify.toml`, dan `README.md` ke cabang `main`.
-2. Di Netlify: Add new site, Import an existing project, GitHub, pilih repositori ini.
-3. Build command dikosongkan; Publish directory: `.` (sudah diatur di `netlify.toml`). Klik Deploy.
-4. Setiap commit baru ke `main` otomatis dipublikasikan ulang.
+## Isi folder
 
-Data dibaca dari Google Apps Script. URL-nya ada di awal `app.js`
-(`URL_BASE_ANGGOTA`, `URL_ADMIN23`, `URL_ADMIN1`, `URL_PW_ADMIN123`).
+- `index.html` — struktur halaman
+- `style.css` — seluruh gaya (dipisah dari `index.html`)
+- `app.js` — seluruh logika aplikasi (login, dashboard anggota, pencatatan
+  meter, bendahara, pengaturan, dsb.)
+- `netlify.toml` — konfigurasi build & header keamanan dasar untuk Netlify
+
+## Cara deploy via GitHub + Netlify
+
+1. Commit ketiga file di atas (`index.html`, `style.css`, `app.js`) beserta
+   `netlify.toml` ke repository GitHub Anda.
+2. Di Netlify: **Add new site → Import an existing project → GitHub**, pilih
+   repository ini.
+3. Build command: kosongkan. Publish directory: `.` (root repo, atau
+   sesuaikan bila file-file ini diletakkan di subfolder).
+4. Deploy. Tidak perlu proses build apa pun — situs statis murni.
+
+## Yang perlu dicek setelah deploy
+
+- Backend tetap dua Google Apps Script terpisah (GAS1 untuk anggota, GAS2
+  untuk admin/petugas/bendahara) yang mengarah ke satu spreadsheet Google
+  Sheets yang sama — URL keduanya diisi lewat layar "Pengaturan URL" saat
+  pertama kali membuka situs (tersimpan di `localStorage` browser).
+- Gambar `og:image` menunjuk ke file PNG yang di-hosting di GitHub
+  (`ikon_hippam.png`) — pastikan file itu tetap ada/publik di repo yang sama.
+- Tidak ada nomor telepon/WA yang ditanam langsung di `app.js`; semua nomor
+  WA admin diambil dari sheet `UserAdmin` setelah login, demi privasi saat
+  halaman dibuka lewat "View Source" sebelum login.
