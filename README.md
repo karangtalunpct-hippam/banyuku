@@ -27,8 +27,7 @@ konversi dari template Blogger (HIPPAM-38.xml), sudah dibersihkan dari skrip
 
 - Backend tetap dua Google Apps Script terpisah (GAS1 untuk anggota, GAS2
   untuk admin/petugas/bendahara) yang mengarah ke satu spreadsheet Google
-  Sheets yang sama — URL keduanya diisi lewat layar "Pengaturan URL" saat
-  pertama kali membuka situs (tersimpan di `localStorage` browser).
+  Sheets yang sama.
 - Gambar `og:image` menunjuk ke file PNG yang di-hosting di GitHub
   (`ikon_hippam.png`) — pastikan file itu tetap ada/publik di repo yang sama.
 - Tidak ada nomor telepon/WA yang ditanam langsung di `app.js`; semua nomor

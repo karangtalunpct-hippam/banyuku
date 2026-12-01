@@ -1876,8 +1876,6 @@ let bkuHal = 1;
 let bkuSemua = false;
 let bkuEditId = null;
 
-function simpanBKULokal(){ /* BKU disimpan di server (GAS), bukan di browser */ }
-function muatBKU(){ BKU = []; }
 function normBKU(r, i){
   return { id: r.id !== undefined ? r.id : i + 1, tgl:String(r.tgl).slice(0, 10), ket:String(r.ket || ''),
            kat:String(r.kat || 'Lainnya'), masuk:Number(r.masuk) || 0, keluar:Number(r.keluar) || 0 };
@@ -2597,7 +2595,7 @@ function renderProfil(p){
     '<div><b>' + esc(nama) + '</b><small>' + esc(i.peran) + '</small></div></div>' +
     '<div class="fx-data"><div><span>Username</span><b>' + esc(kredAdmin.user || '-') + '</b></div><div><span>Peran</span><b>' + esc(i.peran) + '</b></div>' +
     '<div><span>Area</span><b>' + esc(i.area) + '</b></div><div><span>Jumlah anggota</span><b>' + i.jumlah + '</b></div></div>' +
-    '<p class="fx-sub" style="margin-top:8px">Username, peran, dan area diatur oleh pengelola sheet.</p></div>' +
+    '<p class="fx-sub" style="margin-top:8px">Username, peran, dan area diatur oleh Admin 1.</p></div>' +
     '<div><form class="fx-kartu" data-pf="nama" autocomplete="off"><h3>Nama tampilan</h3>' +
     '<div class="fx-baris"><label for="pf-nama-' + p + '">Nama</label><input id="pf-nama-' + p + '" maxlength="40" required="required" type="text" value="' + esc(nama) + '"/></div>' +
     '<p class="fx-pesan" data-pf-pesan="nama"></p><div class="fx-aksi"><button class="btn" type="submit">Simpan nama</button></div></form>' +
