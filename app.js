@@ -273,8 +273,10 @@ function adaptTahunan(r){
   const daftar = (r.tahun && r.tahun.length) ? r.tahun : [{ tahun:new Date().getFullYear(), bulan:r.bulan }];
   return daftar.map(t => Object.assign(adaptAnggota({ id:r.id, nama:r.nama, bulan:t.bulan }), { tahun:t.tahun }));
 }
-let tahunPem = new Date().getFullYear(), tahunRekap = new Date().getFullYear();
+let tahunPem = new Date().getFullYear(), tahunRekap = new Date().getFullYear(), tahunStruk = new Date().getFullYear();
 let filterStatus = 'belum', filterAwalDiatur = false;
+/* Struk & Rekap anggota: tahun yang boleh dipanggil hanya tahun berjalan dan 1 tahun sebelumnya (mis. 2027 masih bisa buka 2026, tidak 2025) */
+const tahunStrukRekap = () => { const kal = new Date().getFullYear(); return DATA.tahunan.map(t => t.tahun).filter(y => y >= kal - 1 && y <= kal).sort((a, b) => b - a); };
 
 function bangunBulan(a, mode){      // mode: 'berjalan' (tahun kalender) | 'lalu' (semua bulan sudah dirilis) | 'depan'
   let stan = a.awalJan;
@@ -299,7 +301,7 @@ function mulaiDash(th){
     tahunan: th.map(a => ({ tahun:a.tahun, bulan:bangunBulan(a, a.tahun === kal ? 'berjalan' : (a.tahun < kal ? 'lalu' : 'depan')) })) };
   const utama = DATA.tahunan.filter(t => t.tahun === kal)[0] || DATA.tahunan[DATA.tahunan.length - 1];
   DATA.bulan = utama.bulan; DATA.tahunAktif = utama.tahun;
-  tahunPem = utama.tahun; tahunRekap = utama.tahun; filterAwalDiatur = false;
+  tahunPem = utama.tahun; tahunRekap = utama.tahun; tahunStruk = utama.tahun; filterAwalDiatur = false;
   document.getElementById('form-pin').reset();
   document.getElementById('pesan-pin').textContent = '';
   bukaFormPin(false);
@@ -383,7 +385,6 @@ const semuaBulan = () => DATA.tahunan.reduce((h, t) => h.concat(t.bulan), []);
 const tunggakanList = () => semuaBulan().filter(b => !b.depan && tunggakanDari(b) > 0);
 const dendaDari = b => (b.berjalan ? 0 : DENDA);                 // bulan berjalan belum dikenai denda
 const jumlahBayar = b => tunggakanDari(b) + dendaDari(b);
-const tagBulanIni = b => (b.berjalan ? ' <span class="tag-bulan-ini">bulan ini</span>' : '');
 const labelBulan = b => (b.tahun !== DATA.tahunAktif ? b.nama + ' ' + b.tahun : b.nama);
 
 function renderRingkas(){
@@ -414,7 +415,8 @@ function gulirKePanel(){            // HP: nav menu di bawah layar, jadi gulir s
 function ringkasLihat(){            // tombol di kartu total tagihan: belum lunas -> Status, lunas -> Struk
   if (tunggakanList().length) bukaTunggakan(); else bukaStrukTerbaru();
 }
-function bukaStrukTerbaru(){        // pilih struk bulan berjalan bila lunas, selain itu bulan lunas terakhir
+function bukaStrukTerbaru(){        // pilih struk bulan berjalan bila lunas, selain itu bulan lunas terakhir (selalu tahun berjalan)
+  if (tahunStruk !== DATA.tahunAktif){ tahunStruk = DATA.tahunAktif; isiPilihanTahunStruk(); isiPilihanBulanStruk(); }
   const lunas = i => { const b = DATA.bulan[i]; return !!b && !b.depan && statusDari(b).kelas === 'lunas'; };
   let pilih = -1;
   if (lunas(bulanBerjalan)) pilih = bulanBerjalan;
@@ -486,9 +488,9 @@ function renderStatus(){
   };
   document.getElementById('isi-status').innerHTML = daftar.length ? daftar.map(b => `
     <tr class="${kelasBaris(b)}">
-    <td>${labelBulan(b)}${tagBulanIni(b)}</td>
+    <td>${labelBulan(b)}</td>
     <td>${rincian(b)}</td>
-    <td class="c">${badgeStatus(b)}</td></tr>`).join('')
+    <td class="c">${badgeStatus(b)}${b.berjalan ? '<span class="ket-ini-bulan">bulan ini</span>' : ''}</td></tr>`).join('')
     : `<tr><td colspan="3" class="kosong">${filterStatus === 'belum' ? 'Tidak ada tunggakan. Terima kasih telah tepat waktu!' : 'Belum ada riwayat tagihan.'}</td></tr>`;
 
   /* Kaki tabel: Tagihan + Denda = Total (baris rincian hanya bila ada denda) */
@@ -523,14 +525,15 @@ function noTrx(id, tahun, bulan1){
 }
 
 function renderStruk(){
-  const b = DATA.bulan[Number(document.getElementById('pilih-bulan-struk').value)];
+  const thObj = DATA.tahunan.filter(t => t.tahun === tahunStruk)[0] || { bulan:DATA.bulan };
+  const b = thObj.bulan[Number(document.getElementById('pilih-bulan-struk').value)];
   const s = statusDari(b);
   const lunas = s.kelas === 'lunas';
   const nol = s.kelas === 'nol';          // 0 pemakaian / tidak ada tagihan - bukan "belum lunas", jadi tak boleh dapat kalimat peringatan bayar
   const air = b.tagihan - b.admin;
   const tglCetak = new Date().toLocaleDateString('id-ID', { day:'2-digit', month:'2-digit', year:'numeric' });
   const idxBln = Number(document.getElementById('pilih-bulan-struk').value);
-  const thnStruk = b.tahun || new Date().getFullYear();
+  const thnStruk = b.tahun || tahunStruk;
   const trx = noTrx(DATA.id, thnStruk, idxBln + 1);
   const kurang = s.kelas === 'kurang';
   const sisa = Math.max(b.tagihan - (b.dibayar || 0), 0);
@@ -601,7 +604,7 @@ function renderStruk(){
 function renderRekapAnggota(){
   const th = DATA.tahunan.filter(t => t.tahun === tahunRekap)[0] || DATA.tahunan[DATA.tahunan.length - 1];
   tahunRekap = th.tahun;
-  document.getElementById('rekap-tahun-anggota').innerHTML = DATA.tahunan.map(t => t.tahun).sort((a, b) => b - a)
+  document.getElementById('rekap-tahun-anggota').innerHTML = tahunStrukRekap()
     .map(y => `<option value="${y}"${y === tahunRekap ? ' selected' : ''}>Tahun ${y}</option>`).join('');
   const fmt = n => n.toLocaleString('id-ID', { maximumFractionDigits:1 });
   const aktif = th.bulan.filter(b => !b.depan && b.dicatat);                  // bulan yang sudah dirilis dan tercatat
@@ -755,16 +758,25 @@ function cetakKartuPNG(){
   }
 }
 
+function isiPilihanBulanStruk(){
+  const thObj = DATA.tahunan.filter(t => t.tahun === tahunStruk)[0] || { bulan:DATA.bulan };
+  const sel = document.getElementById('pilih-bulan-struk');
+  sel.innerHTML = thObj.bulan.map((b, i) => ({ b, i })).filter(x => !x.b.depan)
+    .map(x => `<option value="${x.i}">${BULAN[x.i]}</option>`).join('');
+  sel.value = tahunStruk === DATA.tahunAktif ? bulanBerjalan : thObj.bulan.length - 1;
+}
+function isiPilihanTahunStruk(){
+  document.getElementById('pilih-tahun-struk').innerHTML = tahunStrukRekap()
+    .map(y => `<option value="${y}"${y === tahunStruk ? ' selected' : ''}>Tahun ${y}</option>`).join('');
+}
 function renderSemua(){
   document.getElementById('dash-nama').textContent = DATA.nama;
   document.getElementById('dash-id').textContent = DATA.id;
-  const sel = document.getElementById('pilih-bulan-struk');
-  sel.innerHTML = DATA.bulan.map((b, i) => ({ b, i })).filter(x => !x.b.depan)
-    .map(x => `<option value="${x.i}">${BULAN[x.i]}</option>`).join('');
-  sel.value = bulanBerjalan;
+  isiPilihanTahunStruk(); isiPilihanBulanStruk();
   renderRingkas(); renderPemakaian(); renderStatus(); renderStruk(); renderRekapAnggota(); renderKartu();
   perbaruiSapaan();
 }
+document.getElementById('pilih-tahun-struk').addEventListener('change', e => { tahunStruk = Number(e.target.value); isiPilihanBulanStruk(); renderStruk(); });
 document.getElementById('pilih-bulan-struk').addEventListener('change', renderStruk);
 setInterval(perbaruiSapaan, 60000);
 
@@ -1056,7 +1068,7 @@ function renderInput(){
   const baris = daftar.slice(mulai, mulai + PER_HALAMAN);
   const tbody = document.getElementById('isi-input');
   if (!baris.length){
-    tbody.innerHTML = `<tr class="tr-kosong"><td colspan="9" class="kosong">${ANGGOTA.length ? 'Tidak ada pelanggan yang cocok dengan pencarian.' : 'Tidak ada anggota pada area ini.'}</td></tr>`;
+    tbody.innerHTML = `<tr class="tr-kosong"><td colspan="9" class="kosong">${ANGGOTA.length ? 'Tidak ada anggota yang cocok dengan pencarian.' : 'Tidak ada anggota pada area ini.'}</td></tr>`;
   } else {
     tbody.innerHTML = baris.map(a => {
       const k = kunci(a, m);
@@ -1197,13 +1209,14 @@ function renderRekapCatat(){
       <td class="c">${h.akhir === null ? '-' : h.akhir}</td>
       <td class="c"><span class="pil-pakai">${h.volume === null ? '-' : h.volume}</span></td>
       <td class="angka">${h.harga === null ? '-' : rp(h.harga)}</td>
+      <td class="c kol-ceklist">${i + 1}</td>
       <td class="kol-aksi"><button type="button" class="mata" data-i="${i}" aria-label="Lihat detail ${esc(a.nama)}">${IK_MATA}</button></td></tr>`;
   });
   document.getElementById('isi-rekap-catat').innerHTML = ANGGOTA.length
-    ? `<tr class="grup"><td colspan="8">${IK_PIN}WILAYAH ${petugas.nama.toUpperCase()}: ${petugas.wilayah}</td></tr>` + baris.join('')
-    : '<tr><td colspan="8" class="kosong">Tidak ada anggota pada area ini.</td></tr>';
+    ? `<tr class="grup"><td colspan="9">${IK_PIN}WILAYAH ${petugas.nama.toUpperCase()}: ${petugas.wilayah}</td></tr>` + baris.join('')
+    : '<tr><td colspan="9" class="kosong">Tidak ada anggota pada area ini.</td></tr>';
   document.getElementById('foot-rekap-catat').innerHTML =
-    `<tr><td colspan="5">Total (${ANGGOTA.length} pelanggan)</td><td class="c">${totVol}</td><td class="angka">${rp(totHarga)}</td><td class="kol-aksi"></td></tr>`;
+    `<tr><td colspan="5">Total (${ANGGOTA.length} anggota)</td><td class="c">${totVol}</td><td class="angka">${rp(totHarga)}</td><td class="kol-ceklist"></td><td class="kol-aksi"></td></tr>`;
   const thn = new Date().getFullYear();
   document.getElementById('rk-pel').textContent = ANGGOTA.length;
   document.getElementById('rk-vol').textContent = totVol + ' m³';
@@ -1282,7 +1295,7 @@ function cetakHalaman(zona, pdf){
   if (zona === 'struk'){
     renderStruk();
     if (document.getElementById('btn-struk-cetak').disabled){ tampilToast('Struk hanya bisa dicetak setelah status Lunas.'); return; }
-    nama = `Struk_${BULAN[Number(document.getElementById('pilih-bulan-struk').value)]}_${thn}_${DATA.id}`;
+    nama = `Struk_${BULAN[Number(document.getElementById('pilih-bulan-struk').value)]}_${tahunStruk}_${DATA.id}`;
   } else if (zona === 'kartu'){
     const kt = document.querySelector('[data-lipat="kartu"]'); if (kt && kt.getAttribute('aria-expanded') !== 'true') bukaLipat('kartu', true);
     nama = `Kartu_Anggota_${DATA.id}`;
@@ -1659,6 +1672,8 @@ const BYR_PER_HAL = 15;
 let byrHal = 1, byrDaftar = [];
 let byrTahun = new Date().getFullYear();      // tahun yang sedang ditampilkan di menu Pembayaran
 const TUNGGAK_LAMA = {};                       // ID anggota -> [tahun lalu yang masih ada tunggakan]
+let TAHUN_BYR = [];                            // daftar tahun (sheet DataAnggota_*) yang ada, dipakai juga oleh Laporan Tunggakan Lengkap
+let byrSub = 'input';                          // sub-tampilan aktif di menu Pembayaran: 'input' | 'tunggakan'
 const daftarByr = () => byrTahun === tahunBend ? ANGGOTA_SEMUA : (ANGGOTA_TAHUN[byrTahun] || null);
 const adaTunggakan = a => !!a.label && a.label.some(l => l === 'belum_bayar' || l === 'kurang');
 function hitungTunggakLama(){
@@ -1672,6 +1687,7 @@ function siapkanTahunBayar(daftarServer){
   const th = new Set([tahunBend]);
   (Array.isArray(daftarServer) ? daftarServer : [tahunBend - 1]).forEach(y => { y = Number(y); if (y >= 2000 && y <= kal) th.add(y); });
   const urut = Array.from(th).sort((a, b) => b - a);
+  TAHUN_BYR = urut;
   byrTahun = tahunBend;
   const sel = document.getElementById('byr-tahun-pil');
   sel.innerHTML = urut.map(y => '<option value="' + y + '">' + y + '</option>').join('');
@@ -1750,14 +1766,21 @@ function konfirmasiLunas(a, m){
   const awalTgl = maksTgl < minTgl ? minTgl : maksTgl;
   const baris = (k, v) => `<div class="baris-detail"><span>${k}</span><b>${v}</b></div>`;
   const modal = document.getElementById('modal-bend');
-  document.getElementById('modal-judul').textContent = 'Tandai Lunas';
+  const tag = a.rp[m] || 0;
+  const cicilanAda = a.label[m] === 'kurang';
+  document.getElementById('modal-judul').textContent = 'Catat Pembayaran';
   document.getElementById('modal-badan').innerHTML =
     baris('ID Anggota', esc(a.id)) + baris('Nama', esc(a.nama)) + baris('Bulan', BULAN[m] + ' ' + byrTahun) +
-    baris('Tagihan', rp(a.rp[m])) + baris('Isi sel sekarang', angka(a.statusRaw[m])) +
-    `<div class="isian-tgl"><label for="byr-tgl">Tanggal bayar</label><input id="byr-tgl" max="${maksTgl}" min="${minTgl}" type="date" value="${awalTgl}"/></div>
+    baris('Tagihan', rp(tag)) + baris('Isi sel sekarang', angka(a.statusRaw[m])) +
+    `<div class="isian-tgl"><label for="byr-tgl">Tanggal bayar (pelunasan penuh)</label><input id="byr-tgl" max="${maksTgl}" min="${minTgl}" type="date" value="${awalTgl}"/></div>
      <p class="byr-peringatan">Sel status di sheet DataAnggota akan diganti menjadi <b>1</b> (Lunas) dan tanggal bayar dicatat di sheet LogBayar. Rumus atau angka cicilan di sel itu ikut tergantikan.</p>
      <p class="pesan-modal" id="byr-pesan"></p>
-     <div class="aksi"><button class="btn garis" id="byr-batal" type="button">Batal</button><button class="btn hijau" id="byr-ya" type="button">Ya, tandai Lunas</button></div>`;
+     <div class="aksi"><button class="btn garis" id="byr-batal" type="button">Batal</button><button class="btn hijau" id="byr-ya" type="button">Ya, Tandai Lunas</button></div>
+     <hr class="byr-pisah"/>
+     <div class="isian-tgl"><label for="byr-cicilan">Atau catat cicilan (Rp, kurang dari tagihan)</label><input id="byr-cicilan" inputmode="numeric" max="${Math.max(tag - 1, 0)}" min="1" placeholder="Contoh: 15000" step="1" type="number" value="${cicilanAda ? a.statusRaw[m] : ''}"/></div>
+     <p class="byr-peringatan">Sel status akan diganti menjadi jumlah ini (status menjadi <b>Kurang Bayar</b>, bukan Lunas), dan ikut tercatat di LogBayar.</p>
+     <p class="pesan-modal" id="byr-pesan-cicilan"></p>
+     <div class="aksi"><button class="btn hijau garis" id="byr-cicilan-ya" type="button">Simpan Cicilan</button></div>`;
   modal.classList.add('konfirmasi'); modal.classList.add('tampil');
   document.getElementById('byr-batal').onclick = () => modal.classList.remove('tampil');
   document.getElementById('byr-ya').onclick = async () => {
@@ -1780,7 +1803,100 @@ function konfirmasiLunas(a, m){
     renderBayar(); renderBend();
     tampilToast(peringatan || `${a.nama}: ${BULAN[m]} ditandai Lunas (dibayar ${tglBayarTeks(tgl)}).`);
   };
+  document.getElementById('byr-cicilan-ya').onclick = async () => {
+    const tombol = document.getElementById('byr-cicilan-ya'), pesan = document.getElementById('byr-pesan-cicilan');
+    if (!URL_BASE_ANGGOTA){ pesan.textContent = 'URL_BASE_ANGGOTA belum diisi.'; return; }
+    const jumlah = Math.round(Number(document.getElementById('byr-cicilan').value));
+    if (!isFinite(jumlah) || jumlah <= 0){ pesan.textContent = 'Isi jumlah cicilan yang valid.'; return; }
+    if (tag > 0 && jumlah >= tag){ pesan.textContent = 'Jumlah cicilan harus kurang dari tagihan (' + rp(tag) + '). Gunakan tombol Lunas untuk pelunasan penuh.'; return; }
+    tombol.disabled = true; pesan.textContent = 'Menyimpan ke sheet...';
+    let peringatan = '';
+    try{
+      const r = await panggilGAS(URL_BASE_ANGGOTA, tambahKred({ action:'set_cicilan', id:a.id, bulan:m, tahun:byrTahun, jumlah:jumlah }));
+      if (!sukesGAS(r)){ pesan.textContent = (r && r.error) || 'Server menolak perubahan.'; tombol.disabled = false; return; }
+      if (r && r.peringatan) peringatan = r.peringatan;
+    }catch(err){ pesan.textContent = (err && err.message) || 'Server tidak terjangkau.'; tombol.disabled = false; return; }
+    a.statusRaw[m] = jumlah; a.label[m] = 'kurang'; a.dibayar[m] = jumlah;  // perbarui tampilan setelah server sukses
+    modal.classList.remove('tampil');
+    if (byrTahun !== tahunBend) hitungTunggakLama();
+    renderBayar(); renderBend();
+    tampilToast(peringatan || `${a.nama}: ${BULAN[m]} dicatat cicilan ${rp(jumlah)}.`);
+  };
 }
+
+/* ---------- Laporan Tunggakan Lengkap (gabung di menu Pembayaran) ---------- */
+document.getElementById('byr-sub-pilih').addEventListener('click', e => {
+  const b = e.target.closest('button[data-sub]');
+  if (!b) return;
+  byrSub = b.dataset.sub;
+  document.querySelectorAll('#byr-sub-pilih button').forEach(x => x.classList.toggle('aktif', x.dataset.sub === byrSub));
+  document.getElementById('byr-sub-input').hidden = byrSub !== 'input';
+  document.getElementById('byr-sub-tunggakan').hidden = byrSub !== 'tunggakan';
+  if (byrSub === 'tunggakan') renderTunggakanLengkap();
+});
+function semuaTahunByrSiap(){ return TAHUN_BYR.every(y => y === tahunBend || tahunDimuat[y]); }
+function renderTunggakanLengkap(){
+  if (!semuaTahunByrSiap()){
+    document.getElementById('tgk-isi').innerHTML = '<tr><td class="kosong" colspan="7">Memuat data tahun-tahun sebelumnya...</td></tr>';
+    document.getElementById('tgk-foot').innerHTML = '';
+    setTimeout(() => { if (byrSub === 'tunggakan') renderTunggakanLengkap(); }, 600);
+    return;
+  }
+  const area = document.getElementById('tgk-area').value;
+  const peta = {};                              // id -> { nama, total, bulan, tahunAwal }
+  TAHUN_BYR.forEach(th => {
+    const daftar = anggotaUntuk(th);
+    if (!daftar) return;
+    daftar.forEach(a => {
+      (a.label || []).forEach((lab, m) => {
+        if (lab !== 'belum_bayar' && lab !== 'kurang') return;
+        const sisa = (a.rp[m] || 0) - (a.dibayar[m] || 0);
+        if (sisa <= 0) return;
+        const r = peta[a.id] || (peta[a.id] = { id:a.id, nama:a.nama, total:0, bulan:0, tahunAwal:th });
+        r.total += sisa; r.bulan += 1; r.nama = a.nama;
+        if (th < r.tahunAwal) r.tahunAwal = th;
+      });
+    });
+  });
+  const daftar = Object.values(peta).filter(r => area === 'semua' || areaAnggota(r.id) === area).sort(urutId);
+  document.getElementById('tgk-sub').textContent = 'Per ' + new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' }) +
+    (area === 'semua' ? ' · Semua area' : ' · Area ' + area);
+  document.getElementById('tgk-isi').innerHTML = daftar.length
+    ? daftar.map((r, i) => `<tr><td class="c">${i + 1}</td><td><b>${esc(r.id)}</b></td><td>${esc(r.nama)}</td><td>${areaAnggota(r.id)}</td>
+        <td class="c">${r.bulan}</td><td class="c">${r.tahunAwal}</td><td class="angka">${rp(r.total)}</td></tr>`).join('')
+    : '<tr><td class="kosong" colspan="7">Tidak ada tunggakan' + (area === 'semua' ? '' : ' di area ' + area) + '. Semua anggota lunas.</td></tr>';
+  const totSemua = daftar.reduce((s, r) => s + r.total, 0);
+  document.getElementById('tgk-foot').innerHTML = daftar.length
+    ? `<tr><td colspan="6">Total (${daftar.length} anggota menunggak)</td><td class="angka">${rp(totSemua)}</td></tr>` : '';
+}
+document.getElementById('tgk-area').addEventListener('change', renderTunggakanLengkap);
+document.getElementById('tgk-cetak').addEventListener('click', () => {
+  if (!semuaTahunByrSiap()){ tampilToast('Data tahun-tahun sebelumnya masih dimuat, coba lagi sesaat lagi.'); return; }
+  cetak('tunggakan', ('Laporan_Tunggakan_' + document.getElementById('tgk-area').value).replace(/[^\w\-]+/g, '_'));
+});
+document.getElementById('tgk-excel').addEventListener('click', () => {
+  if (!semuaTahunByrSiap()){ tampilToast('Data tahun-tahun sebelumnya masih dimuat, coba lagi sesaat lagi.'); return; }
+  const area = document.getElementById('tgk-area').value;
+  const peta = {};
+  TAHUN_BYR.forEach(th => {
+    const daftar = anggotaUntuk(th);
+    if (!daftar) return;
+    daftar.forEach(a => {
+      (a.label || []).forEach((lab, m) => {
+        if (lab !== 'belum_bayar' && lab !== 'kurang') return;
+        const sisa = (a.rp[m] || 0) - (a.dibayar[m] || 0);
+        if (sisa <= 0) return;
+        const r = peta[a.id] || (peta[a.id] = { id:a.id, nama:a.nama, total:0, bulan:0, tahunAwal:th });
+        r.total += sisa; r.bulan += 1; r.nama = a.nama;
+        if (th < r.tahunAwal) r.tahunAwal = th;
+      });
+    });
+  });
+  const daftar = Object.values(peta).filter(r => area === 'semua' || areaAnggota(r.id) === area).sort(urutId);
+  const kepala = ['No', 'ID Anggota', 'Nama Anggota', 'Area', 'Jumlah Bulan Menunggak', 'Sejak Tahun', 'Total Tunggakan'];
+  const isi = daftar.map((r, i) => [i + 1, r.id, r.nama, areaAnggota(r.id), r.bulan, r.tahunAwal, r.total]);
+  unduhCSV('Laporan_Tunggakan_' + area + '.csv', [kepala].concat(isi));
+});
 
 /* ---------- Grafik batang (SVG buatan sendiri) ----------
    o: { kategori:[], seri:[{nama, warna, nilai:[], kanan:bool}], fmtKiri, fmtKanan, minKiri }  */
@@ -2163,7 +2279,7 @@ function renderLaporan(){
   document.getElementById('lap-grafik').innerHTML = grafikBatang({
     label:'Grafik keuangan tahunan', kategori:BLN3, fmtKiri:juta,
     seri:[{ nama:'Pemasukan', warna:'#1C7CF3', nilai:masukBln }, { nama:'Pengeluaran', warna:'#F5B15E', nilai:keluarBln }] });
-  const baris = [['Total Pemakaian Air', angka(totPakai) + ' m³'], ['Total Tagihan Pelanggan', rp(totTagihan)],
+  const baris = [['Total Pemakaian Air', angka(totPakai) + ' m³'], ['Total Tagihan Anggota', rp(totTagihan)],
     ['Total Terbayar', rp(totBayar)], ['Sisa Tagihan (belum terbayar)', rp(Math.max(totTagihan - totBayar, 0))],
     ['Total Pengeluaran', rp(keluar)], ['Saldo Awal Tahun', rp(saldo - masuk + keluar)]];
   document.getElementById('isi-lap').innerHTML = baris.map((b, i) =>

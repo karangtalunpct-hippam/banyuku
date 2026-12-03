@@ -2,7 +2,7 @@
 
 Dashboard anggota, petugas pencatat meter (Admin 2/3), dan bendahara (Admin 1)
 HIPPAM Tirta Kencana, Dusun Karangtalun, Desa Gedompol, Donorojo. Hasil
-konversi dari template Blogger (HIPPAM-38.xml), sudah dibersihkan dari skrip
+konversi dari template Blogger (HIPPAM-40.xml), sudah dibersihkan dari skrip
 `b:skin`/`b:widget`/CDATA khusus Blogger — murni HTML + CSS + JS biasa.
 
 ## Isi folder
@@ -22,6 +22,21 @@ konversi dari template Blogger (HIPPAM-38.xml), sudah dibersihkan dari skrip
 3. Build command: kosongkan. Publish directory: `.` (root repo, atau
    sesuaikan bila file-file ini diletakkan di subfolder).
 4. Deploy. Tidak perlu proses build apa pun — situs statis murni.
+
+## Yang baru di versi ini (dibanding deploy-38)
+
+- Tab Struk & Rekap anggota: pilihan tahun kini dibatasi otomatis ke tahun
+  berjalan dan 1 tahun sebelumnya (bergeser otomatis tiap pergantian tahun).
+- Admin 1 › Pembayaran: selain "Tandai Lunas", kini ada opsi "Simpan
+  Cicilan" (entri nominal pembayaran sebagian).
+- Admin 1 › Pembayaran: tab baru "Laporan Tunggakan" (rekap tunggakan semua
+  anggota, bisa difilter per area, cetak & export).
+- Tab Status anggota: tabel rincian per bulan dirapikan (label "bulan ini"
+  pindah ke kolom Status, progress bar pembayaran lebih jelas), dan
+  keterangan "Apa arti status?" dipindah ke bawah tabel.
+- Header dashboard anggota & petugas: ikon tetes air di posisi logo utama
+  dihapus (menunggu logo resmi); di tampilan HP, nama "HIPPAM TIRTA KENCANA"
+  tetap muncul (ukuran kecil) sebagai gantinya.
 
 ## Yang perlu dicek setelah deploy
 
