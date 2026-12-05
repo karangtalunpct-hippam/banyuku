@@ -1,3 +1,4 @@
+
 /* =====================================================================
    BAGIAN A : PENGATURAN
    Semua data anggota, akun, dan BKU diambil dari server (Google Apps Script).
@@ -304,7 +305,7 @@ function mulaiDash(th){
   tahunPem = utama.tahun; tahunRekap = utama.tahun; tahunStruk = utama.tahun; filterAwalDiatur = false;
   document.getElementById('form-pin').reset();
   document.getElementById('pesan-pin').textContent = '';
-  bukaFormPin(false);
+  bukaLipat('keamanan', false);
   aktifkanTab('v-dash', 'pemakaian');
   renderSemua();
   pindahLayar('v-dash');
@@ -797,11 +798,13 @@ document.getElementById('form-pin').addEventListener('submit', async e => {
     if (!sukesGAS(r)) return gagal((r && r.error) || 'Password lama tidak sesuai atau perubahan ditolak server.');
     pesan.textContent = 'Password berhasil diubah.'; pesan.className = 'pesan ok';
   }catch(err){ return gagal('Server tidak dapat dihubungi. Coba lagi.'); }
-  form.reset(); bukaFormPin(false);   // tutup formulir, pesan sukses tetap terlihat
+  form.reset();   // lipatan tetap terbuka, pesan sukses tetap terlihat
 });
 
 
-/* Menu Akun: bagian dilipat (accordion). Kartu terbuka otomatis saat diunduh/dicetak. */
+/* Menu Akun: bagian dilipat (accordion). Kartu terbuka otomatis saat diunduh/dicetak.
+   Keamanan: formulir ubah password langsung tampil begitu lipatan dibuka (satu kali tap).
+   CS: data Hotline WA dirender ulang setiap lipatan dibuka (nomor bisa berubah lewat Pengaturan). */
 function bukaLipat(nama, buka){
   document.querySelectorAll('#v-dash [data-lipat]').forEach(h => {
     const on = !!buka && h.dataset.lipat === nama;
@@ -809,6 +812,11 @@ function bukaLipat(nama, buka){
     const isi = document.getElementById('lipat-' + h.dataset.lipat); if (isi) isi.classList.toggle('tutup', !on);
     const kotak = h.closest('.akun-lipat'); if (kotak) kotak.classList.toggle('terbuka', on);
   });
+  if (nama === 'keamanan' && buka){
+    document.getElementById('pesan-pin').textContent = '';
+    const el = document.getElementById('pin-lama'); if (el) el.focus();
+  }
+  if (nama === 'cs' && buka) renderCsInline();
 }
 document.querySelectorAll('#v-dash [data-lipat]').forEach(h => {
   const toggle = () => bukaLipat(h.dataset.lipat, h.getAttribute('aria-expanded') !== 'true');
@@ -816,16 +824,22 @@ document.querySelectorAll('#v-dash [data-lipat]').forEach(h => {
   h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); } });
 });
 
-/* Menu Akun: formulir ubah password tersembunyi sampai tombol "Ubah Password" ditekan */
-function bukaFormPin(buka){
-  const form = document.getElementById('form-pin'), tombol = document.getElementById('btn-buka-pin');
-  form.hidden = !buka; tombol.hidden = buka; tombol.setAttribute('aria-expanded', String(buka));
-  if (buka){ document.getElementById('pesan-pin').textContent = ''; document.getElementById('pin-lama').focus(); }
-}
-document.getElementById('btn-buka-pin').addEventListener('click', () => bukaFormPin(true));
+/* Menu Akun: tombol Batal pada formulir ubah password menutup seluruh lipatan Keamanan */
 document.getElementById('btn-batal-pin').addEventListener('click', () => {
-  document.getElementById('form-pin').reset(); document.getElementById('pesan-pin').textContent = ''; bukaFormPin(false);
+  document.getElementById('form-pin').reset(); document.getElementById('pesan-pin').textContent = '';
+  bukaLipat('keamanan', false);
 });
+/* Menu Akun: Hotline CS inline (menggantikan popup lama, data WA sama seperti sebelumnya) */
+function renderCsInline(){
+  const kotak = document.getElementById('lipat-cs'); if (!kotak) return;
+  const utama = waAdminArea();
+  [2, 3].forEach(r => {
+    const no = r === 3 ? WA_ADMIN3 : WA_ADMIN2;
+    const elNo = kotak.querySelector('.wa-no[data-wa="' + r + '"]'); if (elNo) elNo.textContent = no ? no : 'Nomor belum diisi';
+    const elArea = kotak.querySelector('.hl-area[data-wa="' + r + '"]'); if (elArea) elArea.textContent = r === utama ? 'Area Anda' : '';
+    const elBtn = kotak.querySelector('.hl-wa[data-wa="' + r + '"]'); if (elBtn) elBtn.classList.toggle('utama', r === utama);
+  });
+}
 
 /* =====================================================================
    BAGIAN D : PENCATAT METER (ADMIN 2 / ADMIN 3)
@@ -2409,11 +2423,6 @@ document.querySelectorAll('.pintu').forEach(function (p){
 
 /* ---------- Kemasan aplikasi HP: tombol di Akun, bar menu bawah ---------- */
 document.getElementById('btn-keluar-akun').addEventListener('click', () => { if (confirm('Yakin ingin keluar dari akun?')) keluar(); });
-document.getElementById('btn-cs-akun').addEventListener('click', () => {
-  const b = document.getElementById('btn-cs-akun');            // jangkar = baris ini sendiri (header bisa tersembunyi di layar pendek)
-  if (!document.getElementById('bantuan-pop').hidden){ tutupBantuan(); return; }
-  setTimeout(() => bukaBantuan(b), 80);
-});
 /* Halaman verifikasi struk: dibuka dari QR (?vrf=ID&per=YYYYMM). Data dibaca lewat fetch ke GAS anggota (aksi verifikasi_data),
    sehingga tidak terpengaruh akun Google ganda di browser. Isi diberi lewat textContent (aman dari penyisipan HTML). */
 function tampilVerifikasi(r){
@@ -2763,3 +2772,4 @@ jalankanVerifikasi();
   document.addEventListener('focusin', e => { if (e.target.matches('input,select,textarea')) v.classList.add('kb'); });
   document.addEventListener('focusout', () => v.classList.remove('kb'));
 })();
+//
