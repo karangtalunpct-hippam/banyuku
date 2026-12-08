@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
   <title>HIPPAM Tirta Kencana - Cek Status, Tunggakan &amp; Struk</title>
-  <meta name="description" content="Monggo pinarak mlebet kangge mriksa status pembayaran toya, ningali rincian tanggungan, saha nyetak bukti pembayaran piyambak.">
+  <meta name="description" content="Silahkan masuk untuk memeriksa status pembayaran air, melihat rincian tunggakan, dan mencetak struk secara mandiri.">
   <meta property="og:title" content="Cek Status Pembayaran, Tunggakan &amp; Cetak Struk - HIPPAM Tirta Kencana">
   <meta property="og:description" content="Silahkan masuk untuk memeriksa status pembayaran air, melihat rincian tunggakan, dan mencetak struk secara mandiri.">
   <meta property="og:image" content="https://github.com/karangtalunpct-hippam/banyuku/blob/main/ikon_hippam.png?raw=true">
@@ -260,13 +260,8 @@
         <button data-f='semua' type='button'>Semua <i id='fs-semua'>0</i></button>
       </div>
       <h4 class='sub-judul'><svg viewBox='0 0 24 24'><path d='M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 10h14v10H5z' fill-rule='evenodd'/></svg>Rincian per Bulan</h4>
-      <div class='pem-tabel tabel-wrap tabel-status tabel-rinci'>
-        <table>
-          <thead><tr><th>Bulan</th><th>Rincian</th><th class='c'>Status</th></tr></thead>
-          <tbody id='isi-status'></tbody>
-          <tfoot id='foot-status'></tfoot>
-        </table>
-      </div>
+      <div class='st-list' id='isi-status'></div>
+      <div id='foot-status'></div>
       <details class='arti-status no-print'>
         <summary>&#9432; Apa arti status?</summary>
         <ul>
@@ -348,8 +343,9 @@
     <div class='tab' data-tab='akun'>
       <div class='akun-profil no-print'>
         <span class='avatar' id='akun-avatar'>?</span>
-        <div><b id='akun-nama'>-</b><small id='akun-id'>-</small></div>
+        <div><b id='akun-nama'>-</b><small id='akun-id'>-</small><span class='akun-chip'>Anggota HIPPAM</span></div>
       </div>
+      <p class='akun-label no-print'>Akun Saya</p>
       <button aria-controls='lipat-kartu' aria-expanded='false' class='lipat-kepala no-print' data-lipat='kartu' type='button'>
         <span class='ik-bulat'><svg viewBox='0 0 24 24'><path d='M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm0 4v2h18V9z' fill-rule='evenodd'/></svg></span>
         <span class='lt'><b>Kartu Anggota</b><small>Tampilkan, unduh, atau cetak kartu Anda.</small></span>
@@ -412,6 +408,7 @@
         <p class='bantu'>Tagihan bulanan = pemakaian (m&#179;) &#215; harga air<span id='akun-admin-ket'></span>. Bulan tanpa pemakaian tidak ditagih.</p>
         </div>
       </div>
+      <p class='akun-label no-print'>Keamanan</p>
       <div class='akun-keamanan akun-lipat no-print'>
         <div aria-controls='lipat-keamanan' aria-expanded='false' class='akun-kepala' data-lipat='keamanan' role='button' tabindex='0'>
           <span class='ik-bulat'><svg viewBox='0 0 24 24'><rect height='11' rx='2.2' width='14' x='5' y='10'/><path d='M8 10V8a4 4 0 0 1 8 0v2' fill='none' stroke='currentColor' stroke-width='2.2'/></svg></span>
@@ -430,6 +427,7 @@
         <p aria-live='polite' class='pesan' id='pesan-pin'></p>
         </div>
       </div>
+      <p class='akun-label no-print'>Bantuan</p>
       <div class='akun-cs akun-lipat no-print'>
         <div aria-controls='lipat-cs' aria-expanded='false' class='akun-kepala' data-lipat='cs' role='button' tabindex='0'>
           <span class='ik-bulat'><svg aria-hidden='true' viewBox='0 0 24 24'><path d='M12 2a8 8 0 0 0-8 8v6a3 3 0 0 0 3 3h1v-7H6v-2a6 6 0 0 1 12 0v2h-2v7h2l-.5 1.500a3 3 0 0 1-2.700 1.500H13v-2h2.300l.2-.5H17a3 3 0 0 0 3-3v-6a8 8 0 0 0-8-8z'/></svg></span>
@@ -497,9 +495,9 @@
   </header>
 
   <nav class='menu'>
-    <button class='aktif' data-tab='input'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z'/></svg>Input Pencatatan</button>
-    <button data-tab='rekap'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M6 2h9l5 5v15H6zM14 3.5V8h4.5zM9 12h8v1.5H9zm0 3.5h8V17H9z' fill-rule='evenodd'/></svg>Rekap Siap Cetak (A4)</button>
-    <button data-tab='profil'><svg aria-hidden='true' viewBox='0 0 24 24'><path d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.300 0-8 1.700-8 5v1h16v-1c0-3.300-4.700-5-8-5z'/></svg>Profil</button>
+    <button class='aktif' data-tab='input'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z'/></svg><span class='lb-p'>Input Pencatatan</span><span class='lb-h'>Catat</span></button>
+    <button data-tab='rekap'><svg aria-hidden='true' class='' viewBox='0 0 24 24'><path d='M6 2h9l5 5v15H6zM14 3.5V8h4.5zM9 12h8v1.5H9zm0 3.5h8V17H9z' fill-rule='evenodd'/></svg><span class='lb-p'>Rekap Siap Cetak (A4)</span><span class='lb-h'>Rekap</span></button>
+    <button data-tab='profil'><svg aria-hidden='true' viewBox='0 0 24 24'><path d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.300 0-8 1.700-8 5v1h16v-1c0-3.300-4.700-5-8-5z'/></svg><span class='lb-p'>Profil</span><span class='lb-h'>Profil</span></button>
   </nav>
 
   <section class='panel'>

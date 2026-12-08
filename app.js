@@ -388,7 +388,7 @@ const dendaDari = b => (b.berjalan ? 0 : DENDA);                 // bulan berjal
 const jumlahBayar = b => tunggakanDari(b) + dendaDari(b);
 const labelBulan = b => (b.tahun !== DATA.tahunAktif ? b.nama + ' ' + b.tahun : b.nama);
 
-function renderRingkas(){
+function renderRingkasDasar(){
   const ini = DATA.bulan[bulanBerjalan];
   const daftar = tunggakanList();
   const total = daftar.reduce((s, b) => s + jumlahBayar(b), 0);
@@ -434,72 +434,101 @@ document.querySelectorAll('#filter-status button').forEach(b => b.addEventListen
   filterStatus = b.dataset.f; filterAwalDiatur = true; renderStatus();
 }));
 
+const TAHUN_AKUMULASI = [2025];     // tahun yang datanya diakumulasi di bulan Desember (tampil satu baris "Akumulasi"); tahun lain tampil per bulan
+const akumulasi = b => TAHUN_AKUMULASI.indexOf(b.tahun) >= 0;
+const tahunLalu = b => b.tahun < DATA.tahunAktif;
+function ringkasTahun(daftar){
+  const per = {}; daftar.forEach(b => { per[b.tahun] = (per[b.tahun] || 0) + jumlahBayar(b); });
+  return Object.keys(per).sort().map(t => ({ tahun:+t, jumlah:per[t] }));
+}
+function renderRingkas(){
+  renderRingkasDasar();
+  const daftar = tunggakanList(), per = ringkasTahun(daftar);
+  let w = document.getElementById('rg-tahun');
+  if (!w){ w = document.createElement('div'); w.id = 'rg-tahun'; w.className = 'rg-tahun'; document.querySelector('#ringkas-bayar .rg-hero-ket, #ringkas-bayar #rg-tunggakan-ket').insertAdjacentElement('afterend', w); }
+  w.innerHTML = per.length > 1 || (per.length === 1 && per[0].tahun !== DATA.tahunAktif)
+    ? per.map(p => `<span>${p.tahun}: ${rp(p.jumlah)}</span>`).join('') : '';
+}
+
 function renderStatus(){
   const daftarT = tunggakanList();
   const total = daftarT.reduce((s, b) => s + jumlahBayar(b), 0);
   const totalDenda = daftarT.reduce((s, b) => s + dendaDari(b), 0);
-  const bertgl = semuaBulan().filter(b => b.tgl).map(b => b.tgl).sort();       // tanggal pelunasan dari LogBayar
+  const per = ringkasTahun(daftarT);
+  const bertgl = semuaBulan().filter(b => b.tgl).map(b => b.tgl).sort();
   const ketTgl = bertgl.length ? ' · Pembayaran terakhir: ' + tglBayarTeks(bertgl[bertgl.length - 1]) : '';
   if (!daftarT.length) setKartu('kartu-status', 'hijau', IK_CEK, 'Status Anda saat ini', 'Lunas', 'Semua tagihan sudah lunas.' + ketTgl);
-  else setKartu('kartu-status', 'jingga', IK_AWAS, 'Status Anda saat ini', daftarT.length + ' bulan belum lunas', 'Total yang harus dibayar: ' + rp(total) + ketTgl);
+  else {
+    setKartu('kartu-status', 'jingga', IK_AWAS, 'Status Anda saat ini', daftarT.length + ' bulan belum lunas', 'Total yang harus dibayar: ' + rp(total) + ketTgl);
+    if (per.length > 1 || per[0].tahun !== DATA.tahunAktif)
+      document.querySelector('#kartu-status .ket').insertAdjacentHTML('beforeend', '<span class="ket-tahun">' + per.map(p => 'Tahun ' + p.tahun + ': ' + rp(p.jumlah)).join(' · ') + '</span>');
+  }
 
-  /* Ringkasan jumlah per jenis (chip) */
-  const nKurang = daftarT.filter(b => b.dibayar > 0).length;
-  const nIni    = daftarT.filter(b => b.dibayar <= 0 && b.berjalan).length;
-  const nBelum  = daftarT.length - nKurang - nIni;
+  /* chip: tahun lalu dihitung sendiri; Belum/Kurang/Bulan ini hanya tahun berjalan -> jumlah chip = jumlah bulan */
+  const lalu = daftarT.filter(tahunLalu), kini = daftarT.filter(b => !tahunLalu(b));
+  const nKurang = kini.filter(b => b.dibayar > 0).length;
+  const nIni = kini.filter(b => b.dibayar <= 0 && b.berjalan).length;
+  const nBelum = kini.length - nKurang - nIni;
+  const thLalu = [...new Set(lalu.map(b => b.tahun))].join(' & ');
   document.getElementById('ringkas-status').innerHTML =
-    (nBelum  ? `<span class="chip-st belum">${nBelum} Belum Bayar</span>` : '') +
+    (lalu.length ? `<span class="chip-st lalu">Tagihan ${thLalu} · ${lalu.length} bln</span>` : '') +
+    (nBelum ? `<span class="chip-st belum">${nBelum} Belum Bayar</span>` : '') +
     (nKurang ? `<span class="chip-st kurang">${nKurang} Kurang Bayar</span>` : '') +
-    (nIni    ? `<span class="chip-st ini">${nIni} Bulan ini</span>` : '');
+    (nIni ? `<span class="chip-st ini">${nIni} Bulan ini</span>` : '');
 
-  /* Penjelasan denda hanya tampil bila denda diaktifkan (DENDA > 0) */
   const adaDenda = DENDA > 0;
-  const aDenda = document.getElementById('arti-denda');
-  aDenda.hidden = !adaDenda;
+  const aDenda = document.getElementById('arti-denda'); aDenda.hidden = !adaDenda;
   if (adaDenda) aDenda.innerHTML = '<span class="status ini">Denda</span> ' + rp(DENDA) + ' per bulan dikenakan pada bulan yang sudah lewat. Bulan berjalan belum kena denda.';
 
-  const riwayat = semuaBulan().filter(b => b.tagihan > 0 && !b.depan);          // urut waktu naik
+  const riwayat = semuaBulan().filter(b => b.tagihan > 0 && !b.depan);
   if (!filterAwalDiatur){ filterStatus = daftarT.length ? 'belum' : 'semua'; filterAwalDiatur = true; }
   document.querySelectorAll('#filter-status button').forEach(b => b.classList.toggle('aktif', b.dataset.f === filterStatus));
   document.getElementById('fs-belum').textContent = daftarT.length;
   document.getElementById('fs-semua').textContent = riwayat.length;
-  const daftar = filterStatus === 'belum' ? daftarT : riwayat.slice().reverse();   // tunggakan: terlama di atas; semua: terbaru di atas
 
-  /* Kolom Rincian: Tagihan, lalu Dibayar dan Sisa (bila mencicil), atau keterangan status */
+  const badgeStatus = b => { const st = statusDari(b); const kls = (st.kelas === 'belum' && b.berjalan) ? 'ini' : st.kelas;
+    return `<span class="status ${kls}">${st.kelas === 'lunas' ? '&#10003; ' : ''}${st.teks}</span>`; };
+  const kelasBaris = b => tunggakanDari(b) <= 0 ? '' : (b.dibayar > 0 ? 'baris-kurang' : (b.berjalan ? 'baris-ini' : 'baris-merah'));
+  const kiri = b => akumulasi(b)
+    ? `<div class="st-bln akum"><b>${b.tahun}</b><small>akum.</small></div>`
+    : `<div class="st-bln"><b>${String(b.nama).slice(0, 3)}</b><small>${b.tahun}</small></div>`;
+
+  /* Tab Belum Lunas: fokus "berapa yang harus dibayar" per bulan, dikelompokkan per tahun */
+  const barisBelum = b => {
+    const d = dendaDari(b), t = tunggakanDari(b);
+    return `<div class="st-baris ${kelasBaris(b)}">${kiri(b)}
+      <div class="st-isi"><div class="st-sisa">${rp(t + d)}${(d > 0 || b.dibayar > 0) ? '<small>' + (d > 0 ? 'sisa ' + rp(t) + ' + denda ' + rp(d) : 'sisa dari tagihan ' + rp(b.tagihan)) + '</small>' : ''}</div></div>
+      <div class="st-kanan">${badgeStatus(b)}${b.berjalan ? '<span class="ket-ini-bulan">bulan ini</span>' : ''}</div></div>`;
+  };
+  /* Tab Semua: rincian & bukti per bulan */
   const rincian = b => {
     const t = tunggakanDari(b), d = dendaDari(b);
-    let h = `<div class="rin-t">Tagihan <b>${rp(b.tagihan)}</b></div>`;
+    let h = (akumulasi(b) ? '<span class="rin-akum">Akumulasi 12 bulan ' + b.tahun + '</span>' : '') + `<div class="rin-t">Tagihan <b>${rp(b.tagihan)}</b></div>`;
     if (t <= 0) h += '<div class="rin-ket ok">Sudah dibayar penuh' + (b.tgl ? ' · ' + tglBayarTeks(b.tgl) : '') + '</div>';
-    else if (b.dibayar > 0){
-      const pct = Math.min(Math.round(b.dibayar / b.tagihan * 100), 100);
-      h += `<div class="rin-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>` +
-           `<div class="rin-pisah"><span>Dibayar <b>${rp(b.dibayar)}</b></span><span class="sisa-besar">Sisa <b>${rp(t)}</b></span></div>`;
-    }
-    else h += b.berjalan
-      ? '<div class="rin-ket">Tagihan bulan berjalan' + (adaDenda ? ' · belum kena denda' : '') + '</div>'
-      : '<div class="rin-ket merah">Belum ada pembayaran</div>';
+    else if (b.dibayar > 0){ const pct = Math.min(Math.round(b.dibayar / b.tagihan * 100), 100);
+      h += `<div class="rin-bar" aria-hidden="true"><i style="width:${pct}%"></i></div><div class="rin-pisah"><span>Dibayar <b>${rp(b.dibayar)}</b></span><span class="sisa-besar">Sisa <b>${rp(t)}</b></span></div>`; }
+    else h += b.berjalan ? '<div class="rin-ket">Tagihan bulan berjalan</div>' : '<div class="rin-ket merah">Belum ada pembayaran</div>';
     if (t > 0 && d > 0) h += `<div class="rin-denda">+ denda <b>${rp(d)}</b></div>`;
     return h;
   };
-  const kelasBaris = b => tunggakanDari(b) <= 0 ? '' : (b.dibayar > 0 ? 'baris-kurang' : (b.berjalan ? 'baris-ini' : 'baris-merah'));
-  const badgeStatus = b => {
-    const st = statusDari(b);
-    const kls = (st.kelas === 'belum' && b.berjalan) ? 'ini' : st.kelas;      // bulan berjalan belum dibayar: biru
-    return `<span class="status ${kls}">${st.kelas === 'lunas' ? '&#10003; ' : ''}${st.teks}</span>`;
-  };
-  document.getElementById('isi-status').innerHTML = daftar.length ? daftar.map(b => `
-    <tr class="${kelasBaris(b)}">
-    <td>${labelBulan(b)}</td>
-    <td>${rincian(b)}</td>
-    <td class="c">${badgeStatus(b)}${b.berjalan ? '<span class="ket-ini-bulan">bulan ini</span>' : ''}</td></tr>`).join('')
-    : `<tr><td colspan="3" class="kosong">${filterStatus === 'belum' ? 'Tidak ada tunggakan. Terima kasih telah tepat waktu!' : 'Belum ada riwayat tagihan.'}</td></tr>`;
+  const barisSemua = b => `<div class="st-baris ${kelasBaris(b)}">${kiri(b)}<div class="st-isi">${rincian(b)}</div><div class="st-kanan">${badgeStatus(b)}${b.berjalan ? '<span class="ket-ini-bulan">bulan ini</span>' : ''}</div></div>`;
 
-  /* Kaki tabel: Tagihan + Denda = Total (baris rincian hanya bila ada denda) */
-  document.getElementById('foot-status').innerHTML = daftarT.length
-    ? `<tr><td colspan="3">` +
-      (totalDenda > 0 ? `<div class="tot-rinci"><span>Sisa tagihan</span><b>${rp(total - totalDenda)}</b></div><div class="tot-rinci"><span>Denda</span><b>+ ${rp(totalDenda)}</b></div>` : '') +
-      `<div class="tot-baris"><span>Total yang harus dibayar</span><b>${rp(total)}</b></div>` +
-      `<small class="tot-ket">${totalDenda > 0 ? 'Sisa tagihan + denda' : 'Jumlah sisa tagihan'} dari ${daftarT.length} bulan yang belum lunas</small></td></tr>` : '';
+  let html;
+  if (filterStatus === 'belum'){
+    html = daftarT.length ? per.map(p => {
+      const rows = daftarT.filter(b => b.tahun === p.tahun);
+      const lalu = p.tahun < DATA.tahunAktif;
+      return `<div class="st-grup ${lalu ? 'lalu' : ''}"><span>${lalu ? 'Tunggakan ' : 'Tahun '}${p.tahun}<small>${rows.length} bulan${akumulasi(rows[0]) ? ' · akumulasi' : ''}</small></span><span>${rp(p.jumlah)}</span></div>` + rows.map(barisBelum).join('');
+    }).join('') : '<div class="st-kosong">Tidak ada tunggakan. Terima kasih telah tepat waktu!</div>';
+  } else html = riwayat.length ? riwayat.slice().reverse().map(barisSemua).join('') : '<div class="st-kosong">Belum ada riwayat tagihan.</div>';
+  document.getElementById('isi-status').innerHTML = html;
+
+  const foot = document.getElementById('foot-status');
+  if (filterStatus === 'semua' && riwayat.length){
+    const sT = riwayat.reduce((s, b) => s + b.tagihan, 0), sB = riwayat.reduce((s, b) => s + Math.min(b.dibayar, b.tagihan), 0), sS = riwayat.reduce((s, b) => s + tunggakanDari(b), 0);
+    foot.innerHTML = `<div class="tot-rinci"><span>Total tagihan (${riwayat.length} bulan)</span><b>${rp(sT)}</b></div><div class="tot-rinci"><span>Sudah dibayar</span><b>- ${rp(sB)}</b></div><div class="tot-rinci"><span>Sisa tagihan</span><b>${rp(sS)}</b></div>` +
+      (totalDenda > 0 ? `<div class="tot-rinci"><span>Denda</span><b>+ ${rp(totalDenda)}</b></div>` : '') + `<div class="tot-baris"><span>Total yang harus dibayar</span><b>${rp(total)}</b></div>`;
+  } else foot.innerHTML = daftarT.length ? `<div class="tot-baris"><span>Total yang harus dibayar</span><b>${rp(total)}</b></div><small class="tot-ket">Jumlah sisa tagihan dari ${daftarT.length} bulan yang belum lunas</small>` : '';
 }
 
 /* Terbilang rupiah, mis. 15000 -> "Lima Belas Ribu Rupiah" */
@@ -1476,6 +1505,35 @@ function renderBendGrafik(){
   document.getElementById('bend-rata').textContent = `${rata.toLocaleString('id-ID')} m³ / bulan`;
 }
 
+/* Tunggakan dashboard: tahun-tahun lalu (dari sheet yang dimuat di latar) + tahun berjalan s.d. bulan terpilih */
+let TUNGGAK_INI = { jml:0, n:0, bulan:'' };
+function tunggakLaluTahun(){
+  const hasil = [];
+  Object.keys(ANGGOTA_TAHUN).map(Number).filter(y => y < tahunBend).sort((x, y) => x - y).forEach(y => {
+    let jml = 0, n = 0;
+    (ANGGOTA_TAHUN[y] || []).forEach(a => {
+      let s = 0;
+      (a.label || []).forEach((l, i) => { if (l === 'belum_bayar' || l === 'kurang') s += Math.max((a.rp[i] || 0) - (a.dibayar[i] || 0), 0); });
+      if (s > 0){ jml += s; n++; }
+    });
+    if (jml > 0) hasil.push({ tahun:y, jml, n });
+  });
+  return hasil;
+}
+function tampilTunggakTotal(){
+  const b = document.getElementById('bk-tunggak'), sub = document.getElementById('bk-tunggak-sub');
+  if (!b || !sub) return;
+  const lalu = tunggakLaluTahun();
+  const memuat = (TAHUN_BYR || []).some(y => y < tahunBend && !ANGGOTA_TAHUN[y]);
+  b.textContent = rp(TUNGGAK_INI.jml + lalu.reduce((s, x) => s + x.jml, 0));
+  if (!lalu.length){
+    sub.textContent = (TUNGGAK_INI.n ? `${TUNGGAK_INI.n} anggota · s.d. ${TUNGGAK_INI.bulan}` : 'Tidak ada tunggakan') + (memuat ? ' · memuat tahun lalu…' : '');
+    return;
+  }
+  sub.innerHTML = lalu.map(x => `<span class="tg-baris lalu">${x.tahun}: ${rp(x.jml)} · ${x.n} anggota</span>`).join('') +
+    `<span class="tg-baris">${tahunBend}: ${TUNGGAK_INI.n ? rp(TUNGGAK_INI.jml) + ' · ' + TUNGGAK_INI.n + ' anggota · s.d. ' + TUNGGAK_INI.bulan : 'tidak ada tunggakan'}</span>`;
+}
+
 /* Kartu keuangan, transaksi kas terakhir, dan tunggakan terbesar (dashboard) */
 function renderBendKeuangan(m){
   const tahun = new Date().getFullYear();
@@ -1505,8 +1563,8 @@ function renderBendKeuangan(m){
   document.getElementById('bk-surplus').textContent = selisih > 0 ? `Surplus +${rp(selisih)} di ${BULAN[m]}` : selisih < 0 ? `Defisit -${rp(-selisih)} di ${BULAN[m]}` : `Seimbang di ${BULAN[m]}`;
   document.getElementById('bk-masuk').textContent = rp(masuk);
   document.getElementById('bk-keluar').textContent = rp(keluar);
-  document.getElementById('bk-tunggak').textContent = rp(totTunggak);
-  document.getElementById('bk-tunggak-sub').textContent = per.length ? `${per.length} anggota · s.d. ${BULAN[m]}` : 'Tidak ada tunggakan';
+  TUNGGAK_INI = { jml:totTunggak, n:per.length, bulan:BULAN[m] };
+  tampilTunggakTotal();
   const akhir = BKU.slice().sort((x, y) => y.tgl.localeCompare(x.tgl) || Number(y.id) - Number(x.id)).slice(0, 5);
   document.getElementById('dash-bku').innerHTML = akhir.length ? akhir.map(t => {
     const mk = t.masuk > 0 && t.keluar === 0;
@@ -1709,6 +1767,7 @@ function siapkanTahunBayar(daftarServer){
   Object.keys(TUNGGAK_LAMA).forEach(k => delete TUNGGAK_LAMA[k]);
   urut.filter(y => y < tahunBend).forEach(y => muatTahunLain(y, () => {
     hitungTunggakLama();
+    tampilTunggakTotal();
     if (document.getElementById('bv-bayar').classList.contains('aktif')) renderBayar();
   }, true));
 }

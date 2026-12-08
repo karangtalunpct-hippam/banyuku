@@ -1,6 +1,6 @@
-# HIPPAM Tirta Kencana - Deploy 44 (Netlify)
+# HIPPAM Tirta Kencana - Deploy 50 (Netlify)
 
-Situs statis ini dibuat dari template Blogger `HIPPAM-44.xml`, sudah bersih dari
+Situs statis ini dibuat dari template Blogger `HIPPAM-50.xml`, sudah bersih dari
 skrip/markup khusus Blogger (`b:skin`, `b:widget`, `b:section`, `CDATA`, `expr:`).
 Tidak ada ketergantungan ke Blogger sama sekali - murni HTML + CSS + JS.
 
@@ -17,6 +17,6 @@ Tidak ada ketergantungan ke Blogger sama sekali - murni HTML + CSS + JS.
 3. Build command: kosongkan. Publish directory: `.` (root).
 4. Deploy. Tidak perlu proses build apa pun, semua file sudah statis.
 
-## Yang baru di deploy-44 (dibanding deploy-43)
+## Yang baru di deploy-50 (dibanding deploy-43)
 - Menu Akun (anggota): bagian "Hubungi CS / FAQ" kini punya kotak tersendiri (latar putih, border, sudut melengkung, bayangan) yang konsisten dengan Kartu Anggota/Tarif Air/Keamanan Akun.
 - Memperbaiki bug tampilan desktop: ikon Hubungi CS/FAQ sebelumnya terlihat meluap dan kotaknya menyatu dengan kotak menu Keluar di bawahnya - sekarang terpisah rapi, berlaku untuk mode HP maupun desktop.

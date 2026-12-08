@@ -1068,6 +1068,7 @@
     body[data-cetak="kartu"] #v-dash .tab.aktif > :not(.kartu-area){display:none !important}
     body[data-cetak="kartu"] .kartu-info{display:none !important}
     body[data-cetak="kartu"] .kartu-area{justify-content:flex-start;margin-top:0}
+    body[data-cetak="kartu"] #lipat-kartu{padding:0 !important;border:0 !important;background:none !important}
     body[data-cetak="kartu"] .kartu-area.tutup{display:flex !important}
     body[data-cetak="kartu"] #printCard{width:85.6mm;max-width:none;flex:0 0 85.6mm}
   }
@@ -1443,18 +1444,23 @@ img,video,canvas,iframe{max-width:100%}
 
 
 /* ===== Menu Akun: Kartu / Tarif / Keamanan dilipat (accordion, satu terbuka) agar muat satu layar ===== */
-.lipat-kepala{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:14px 16px;border:1px solid var(--c-biru-terang);border-radius:18px;background:#fff;text-align:left;font:inherit;color:var(--c-biru-gelap);cursor:pointer}
+.lipat-kepala{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:14px 16px;border:1px solid var(--c-biru-terang);border-radius:18px 18px 0 0;background:#fff;text-align:left;font:inherit;color:var(--c-biru-gelap);cursor:pointer;box-shadow:0 4px 16px rgba(10,60,140,.06)}
+.lipat-kepala:hover,.lipat-kepala[aria-expanded="true"]{background:var(--c-biru-pucat)}
+/* Kartu Anggota + Tarif Air = satu kartu bersambung (Kartu: sisi atas, Tarif: sisi bawah) */
+#lipat-kartu{margin:0;padding:16px;border:1px solid var(--c-biru-terang);border-top:0;background:var(--c-biru-pucat)}
+.akun-label{margin:18px 4px 8px;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--c-netral-utama)}
 .lipat-kepala .lt{display:block;flex:1;min-width:0}
 .lipat-kepala .lt b{display:block;font-size:1.02rem;color:var(--c-biru-gelap)}
 .lipat-kepala .lt small{display:block;margin-top:2px;font-size:.84rem;color:var(--c-netral-utama)}
 .lipat-panah{margin-left:auto;font-size:1.5rem;line-height:1;color:var(--c-netral-utama);transition:transform .2s;flex:0 0 auto}
 [aria-expanded="true"] > .lipat-panah{transform:rotate(90deg)}
-.akun-lipat > .akun-kepala[data-lipat]{cursor:pointer;margin-bottom:0}
-.akun-lipat > .akun-kepala[data-lipat]:focus-visible,.lipat-kepala:focus-visible{outline:3px solid var(--c-biru-utama);outline-offset:2px;border-radius:14px}
-.akun-lipat.terbuka > .akun-kepala[data-lipat]{margin-bottom:12px}
+.akun-lipat > .akun-kepala[data-lipat]{cursor:pointer;margin-bottom:0;padding:14px 16px}
+.akun-lipat > .akun-kepala[data-lipat]:hover{background:var(--c-biru-pucat)}
+.akun-lipat > .akun-kepala[data-lipat]:focus-visible,.lipat-kepala:focus-visible{outline:3px solid var(--c-biru-utama);outline-offset:-3px}
+.akun-lipat.terbuka > .akun-kepala[data-lipat]{margin-bottom:0;background:var(--c-biru-pucat)}
 .lipat-isi.tutup{display:none !important}
 /* Lipatan terbuka (Tarif/Keamanan/CS): latar lembut agar jelas sedang terbuka */
-.akun-lipat.terbuka > .lipat-isi{background:var(--c-biru-pucat);border-radius:12px;padding:12px;margin-top:2px}
+.akun-lipat.terbuka > .lipat-isi{background:var(--c-biru-pucat);border-top:1px solid var(--c-biru-terang);border-radius:0;padding:14px 16px;margin:0}
 .akun-cs .lipat-isi h5{margin:0 0 8px;font-size:.84rem;font-weight:700;color:var(--c-biru-gelap);text-transform:uppercase;letter-spacing:.03em}
 .akun-cs .lipat-isi h5:not(:first-child){margin-top:16px}
 .akun-cs .cs-wa-daftar{display:grid;gap:8px}
@@ -1465,7 +1471,6 @@ img,video,canvas,iframe{max-width:100%}
 .faq-item summary::before{content:'?';display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:8px;border-radius:50%;background:var(--c-biru-terang);color:var(--c-biru-utama);font-size:.72rem;font-weight:800}
 .faq-item p{margin:0 0 10px;color:var(--c-netral-utama);font-size:.86rem;line-height:1.5}
 .akun-lipat .ik-bulat,.lipat-kepala .ik-bulat{flex:0 0 auto}
-.akun-keamanan.akun-lipat{margin-top:14px}
 @media (prefers-reduced-motion:reduce){.lipat-panah{transition:none}}
 
 /* ===== Menu Status gabungan (Status + Tunggakan) ===== */
@@ -1475,8 +1480,6 @@ img,video,canvas,iframe{max-width:100%}
 .filter-status button.aktif{background:var(--c-biru-utama);border-color:var(--c-biru-utama);color:#fff}
 .filter-status button.aktif i{background:rgba(255,255,255,.25)}
 .pem-tabel tfoot td{font-weight:700}
-.pem-tabel.tabel-status table{min-width:0 !important}
-.pem-tabel.tabel-status td,.pem-tabel.tabel-status th{padding-left:12px;padding-right:12px}
 .pem-tabel small.sisa{display:block;font-weight:600;font-size:.72rem;color:var(--c-merah-gelap)}
 .rg-lihat{display:block;margin-top:6px;font-size:.76rem;font-weight:700;text-decoration:underline}
 
@@ -1840,17 +1843,16 @@ body[data-layar="v-anggota"],body[data-layar="v-admin"]{background:linear-gradie
    Blok .akun-keamanan otomatis tidak ikut tercetak (aturan cetak kartu menyembunyikan
    semua isi tab selain .kartu-area).
    ===================================================================== */
-.akun-keamanan{margin:26px auto 0;padding:18px 20px;border:1px solid var(--c-biru-terang);border-radius:18px;background:#fff;box-shadow:0 4px 16px rgba(10,60,140,.06)}
+.akun-keamanan{margin:0;padding:0;border:1px solid var(--c-biru-terang);border-radius:18px;background:#fff;box-shadow:0 4px 16px rgba(10,60,140,.06);overflow:hidden}
 .akun-kepala{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .akun-kepala h4{margin:0;font-size:1.02rem;color:var(--c-biru-gelap)}
 .akun-kepala p{margin:2px 0 0;font-size:.85rem;color:var(--c-netral-utama)}
-.akun-keamanan .form-pin{margin-top:16px;max-width:none}
+.akun-keamanan .form-pin{margin-top:0;max-width:none}
 .akun-keamanan .form-pin[hidden]{display:none}
 .akun-keamanan .form-pin input{width:100%;padding-top:13px;padding-bottom:13px;padding-left:16px;border:1px solid var(--c-biru-lembut);border-radius:14px;font-size:1rem;background:var(--c-biru-pucat)}
 .akun-keamanan .form-pin .kolom-sandi{margin:4px 0 12px}
 .akun-keamanan .form-pin input:focus{outline:2px solid var(--c-biru-utama);background:#fff}
 .akun-keamanan .bantu{display:block;margin:-4px 0 0;font-size:.8rem;color:var(--c-netral-utama)}
-@media (max-width:640px){.akun-keamanan{padding:16px 14px;margin-top:20px}}
 
 /* =====================================================================
    STATUS PEMBAYARAN ANGGOTA (tab Status)
@@ -1858,13 +1860,21 @@ body[data-layar="v-anggota"],body[data-layar="v-admin"]{background:linear-gradie
    ===================================================================== */
 .status.kurang{background:var(--c-oranye-lembut);color:var(--c-oranye-gelap)}
 .status.ini{background:var(--c-biru-terang);color:var(--c-biru-utama)}
-.tabel-rinci td{vertical-align:top}
-.tabel-rinci tbody tr.baris-kurang,.tabel-rinci tbody tr.baris-kurang:nth-child(even){background:var(--c-oranye-terang)}
-.tabel-rinci tbody tr.baris-kurang td:first-child{box-shadow:inset 3px 0 0 var(--c-oranye-gelap)}
-.tabel-rinci tbody tr.baris-merah,.tabel-rinci tbody tr.baris-merah:nth-child(even){background:var(--c-merah-terang)}
-.tabel-rinci tbody tr.baris-merah td:first-child{box-shadow:inset 3px 0 0 var(--c-merah-utama)}
-.tabel-rinci tbody tr.baris-ini,.tabel-rinci tbody tr.baris-ini:nth-child(even){background:var(--c-biru-terang)}
-.tabel-rinci tbody tr.baris-ini td:first-child{box-shadow:inset 3px 0 0 var(--c-biru-muda)}
+/* Rincian per bulan: daftar kartu (pengganti tabel), satu kotak berisi baris-baris bersekat */
+.st-list{margin-top:10px;background:#fff;border:1px solid var(--c-biru-terang);border-radius:18px;box-shadow:0 4px 16px rgba(10,60,140,.06);overflow:hidden}
+.st-baris{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px 14px;border-bottom:1px solid var(--c-biru-terang)}
+.st-baris:last-child{border-bottom:0}
+.st-baris.baris-merah{background:var(--c-merah-terang)}
+.st-baris.baris-kurang{background:var(--c-oranye-terang)}
+.st-baris.baris-ini{background:var(--c-biru-pucat)}
+.st-bln{text-align:center}
+.st-bln b{display:block;font-size:.98rem;line-height:1.2;color:var(--c-biru-gelap)}
+.st-bln small{display:block;margin-top:1px;font-size:.68rem;letter-spacing:.03em;color:var(--c-netral-utama)}
+.st-kanan{text-align:right;white-space:nowrap}
+.st-kosong{padding:18px 16px;text-align:center;color:var(--c-netral-utama);font-size:.9rem}
+.rin-meter{margin-top:3px;font-size:.76rem;color:var(--c-netral-utama)}
+#foot-status{margin-top:12px;padding:14px 16px;border-radius:16px;border:1px solid var(--c-biru-terang);background:var(--c-biru-pucat);font-weight:700;color:var(--c-biru-gelap)}
+#foot-status:empty{display:none}
 .rin-t{font-size:.92rem;color:var(--c-biru-gelap)}
 .rin-ket{font-size:.8rem;color:var(--c-netral-utama);margin-top:2px}
 .rin-ket.ok{color:var(--c-hijau-utama)}.rin-ket.merah{color:var(--c-merah-utama)}
@@ -1895,22 +1905,27 @@ body[data-layar="v-anggota"],body[data-layar="v-admin"]{background:linear-gradie
 #v-dash:not([data-tab-aktif="pemakaian"]) .footer{display:none}
 
 /* ===== Halaman Akun berbentuk daftar ===== */
-.akun-profil{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;background:#fff;border:1px solid var(--c-biru-terang);border-radius:18px;padding:12px 16px 10px;margin-bottom:10px}
-.akun-profil .avatar{flex:0 0 auto;width:64px;height:64px;margin-bottom:5px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,var(--c-biru-tengah),var(--c-biru-utama));color:#fff;font-weight:800;font-size:1.55rem;letter-spacing:.02em;box-shadow:0 0 0 4px var(--c-biru-terang)}
-.akun-profil b{display:block;max-width:100%;font-size:1.08rem;line-height:1.25;color:var(--c-biru-gelap)}
-.akun-profil small{display:block;color:var(--c-netral-utama);font-size:.76rem;letter-spacing:.03em}
-.akun-tarif{margin-top:14px;padding:16px;border:1px solid var(--c-biru-terang);border-radius:18px;background:#fff}
-.akun-cs{margin-top:14px;padding:18px 20px;border:1px solid var(--c-biru-terang);border-radius:18px;background:#fff;box-shadow:0 4px 16px rgba(10,60,140,.06)}
-.akun-tarif .akun-kepala{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+/* Kartu profil: gradasi biru, avatar inisial, nama, ID, lencana */
+.akun-profil{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;text-align:left;background:linear-gradient(135deg,var(--c-biru-utama),var(--c-biru-tengah));border:0;border-radius:20px;padding:18px;margin-bottom:6px;color:#fff;box-shadow:0 8px 22px rgba(11,99,209,.25)}
+.akun-profil::after{content:'';position:absolute;right:-28px;top:-28px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.10);pointer-events:none}
+.akun-profil .avatar{position:relative;z-index:1;flex:0 0 auto;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.55);color:#fff;font-weight:800;font-size:1.4rem;letter-spacing:.02em}
+.akun-profil > div{position:relative;z-index:1;min-width:0}
+.akun-profil b{display:block;max-width:100%;font-size:1.1rem;line-height:1.25;color:#fff;overflow-wrap:anywhere}
+.akun-profil small{display:block;margin-top:2px;color:rgba(255,255,255,.85);font-size:.8rem;letter-spacing:.03em}
+.akun-chip{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);font-size:.72rem;font-weight:700;color:#fff}
+.akun-chip::before{content:'';width:6px;height:6px;border-radius:50%;background:#3EE08C}
+.akun-tarif{margin:0;padding:0;border:1px solid var(--c-biru-terang);border-top:0;border-radius:0 0 18px 18px;background:#fff;overflow:hidden;box-shadow:0 4px 16px rgba(10,60,140,.06)}
+.akun-cs{margin:0;padding:0;border:1px solid var(--c-biru-terang);border-radius:18px;background:#fff;box-shadow:0 4px 16px rgba(10,60,140,.06);overflow:hidden}
+.akun-tarif .akun-kepala{display:flex;align-items:center;gap:12px}
 .akun-tarif h4{color:var(--c-biru-gelap);font-size:1.02rem}.akun-tarif .akun-kepala p{font-size:.84rem;color:var(--c-netral-utama)}
 .tarif-baris{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--c-biru-terang);color:var(--c-biru-gelap)}
 .akun-tarif .bantu{display:block;margin-top:10px;color:var(--c-netral-utama);font-size:.82rem;line-height:1.5}
-.akun-aksi{margin-top:14px;border:1px solid var(--c-biru-terang);border-radius:18px;background:#fff;overflow:hidden}
+.akun-aksi{margin-top:22px;border:1px solid var(--c-merah-lembut);border-radius:18px;background:var(--c-merah-terang);overflow:hidden}
 .akun-aksi .baris-aksi{width:100%;display:flex;justify-content:flex-start;gap:12px;align-items:center;border:0;background:none;font:inherit;font-size:.98rem;color:var(--c-biru-gelap);padding:16px;cursor:pointer;border-bottom:1px solid var(--c-biru-terang);text-align:left}
 .akun-aksi .baris-aksi:last-child{border-bottom:0}
 .akun-aksi .ik-aksi{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--c-biru-terang);color:var(--c-biru-utama)}
 .akun-aksi .ik-aksi svg{width:20px;height:20px;fill:currentColor}
-.akun-aksi .keluar .ik-aksi{background:var(--c-merah-terang);color:var(--c-merah-utama)}
+.akun-aksi .keluar .ik-aksi{background:#fff;color:var(--c-merah-utama)}
 .akun-aksi .lt-aksi{flex:1 1 auto}
 .akun-aksi .pnh-aksi{flex:0 0 auto;font-size:1.3rem;color:var(--c-netral-tengah)}
 .akun-aksi .baris-aksi.keluar{color:var(--c-merah-utama);font-weight:600}
@@ -1981,22 +1996,25 @@ body[data-layar="v-anggota"],body[data-layar="v-admin"]{background:linear-gradie
 .byr-tunggak{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--c-oranye-terang);color:var(--c-oranye-gelap);border:1px solid var(--c-oranye-utama);font-size:.88rem}
 .byr-tunggak[hidden]{display:none}
 @media (max-height:800px) and (max-width:820px){
-  #v-dash[data-tab-aktif="akun"] .akun-profil{padding:10px 14px 8px;margin-bottom:8px}
-  #v-dash[data-tab-aktif="akun"] .akun-profil .avatar{width:56px;height:56px;font-size:1.3rem;margin-bottom:3px}
+  #v-dash[data-tab-aktif="akun"] .akun-profil{padding:12px 14px;margin-bottom:4px}
+  #v-dash[data-tab-aktif="akun"] .akun-profil .avatar{width:48px;height:48px;font-size:1.2rem}
+  #v-dash[data-tab-aktif="akun"] .akun-chip{margin-top:5px}
   #v-dash[data-tab-aktif="akun"] .lipat-kepala .lt small,#v-dash[data-tab-aktif="akun"] .akun-lipat > .akun-kepala p{display:none}
+  #v-dash[data-tab-aktif="akun"] .akun-label{margin:10px 4px 5px}
   #v-dash[data-tab-aktif="akun"] .akun-aksi .baris-aksi{padding:9px 14px}
-  #v-dash[data-tab-aktif="akun"] .lipat-kepala,#v-dash[data-tab-aktif="akun"] .akun-lipat{margin-top:8px;padding:8px 12px}
-  #v-dash[data-tab-aktif="akun"] .akun-lipat > .akun-kepala{margin-bottom:0}
+  #v-dash[data-tab-aktif="akun"] .lipat-kepala,#v-dash[data-tab-aktif="akun"] .akun-lipat > .akun-kepala[data-lipat]{padding:9px 14px}
   #v-dash[data-tab-aktif="akun"] .lipat-kepala .ik-bulat,#v-dash[data-tab-aktif="akun"] .akun-lipat .ik-bulat{width:38px;height:38px}
-  #v-dash[data-tab-aktif="akun"] .akun-aksi{margin-top:8px}
+  #v-dash[data-tab-aktif="akun"] .akun-aksi{margin-top:12px}
 }
 @media (max-height:600px) and (max-width:820px){
-  #v-dash[data-tab-aktif="akun"] .akun-profil .avatar{width:44px;height:44px;font-size:1.05rem;margin-bottom:2px;box-shadow:0 0 0 3px var(--c-biru-terang)}
-  #v-dash[data-tab-aktif="akun"] .akun-profil{padding:8px 12px 6px;margin-bottom:6px}
-  #v-dash[data-tab-aktif="akun"] .lipat-kepala,#v-dash[data-tab-aktif="akun"] .akun-lipat{margin-top:6px;padding:6px 12px}
+  #v-dash[data-tab-aktif="akun"] .akun-profil .avatar{width:42px;height:42px;font-size:1.05rem}
+  #v-dash[data-tab-aktif="akun"] .akun-profil{padding:9px 12px;margin-bottom:2px}
+  #v-dash[data-tab-aktif="akun"] .akun-chip{display:none}
+  #v-dash[data-tab-aktif="akun"] .akun-label{margin:7px 4px 3px}
+  #v-dash[data-tab-aktif="akun"] .lipat-kepala,#v-dash[data-tab-aktif="akun"] .akun-lipat > .akun-kepala[data-lipat]{padding:6px 12px}
   #v-dash[data-tab-aktif="akun"] .lipat-kepala .ik-bulat,#v-dash[data-tab-aktif="akun"] .akun-lipat .ik-bulat{width:32px;height:32px}
   #v-dash[data-tab-aktif="akun"] .akun-aksi .baris-aksi{padding:6px 14px}
-  #v-dash[data-tab-aktif="akun"] .akun-aksi{margin-top:6px}
+  #v-dash[data-tab-aktif="akun"] .akun-aksi{margin-top:8px}
 }
 .catatan-sisa{margin:8px 4px 2px;font-size:.76rem;line-height:1.45;color:var(--c-netral-utama)}
 .sub-donat{display:block;margin-top:2px;font-size:.74rem;font-weight:600;color:var(--c-netral-utama)}
@@ -2026,3 +2044,20 @@ body[data-layar="v-anggota"],body[data-layar="v-admin"]{background:linear-gradie
 .kartu-verif .verif-baris b{text-align:right;overflow-wrap:anywhere}
 .kartu-verif .verif-cat,.kartu-verif .verif-tunggu{color:var(--c-netral-utama);font-size:.82rem;margin:10px 0 0}
 #v-verif #verif-portal{display:block;margin:0 auto}
+/* ===== Tunggakan per tahun (Status & kartu ringkas) ===== */
+.rg-tahun{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;position:relative;z-index:1}
+.rg-tahun span{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.55);font-size:.78rem;font-weight:700;color:var(--c-oranye-gelap)}
+.ket-tahun{display:block;margin-top:4px;font-weight:700}
+.chip-st.lalu{background:#EDE7F6;color:#4A2C8A}
+.st-grup{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--c-biru-pucat);border-bottom:1px solid var(--c-biru-terang);font-size:.8rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--c-biru-gelap)}
+.st-grup small{display:block;font-weight:600;text-transform:none;letter-spacing:0;color:var(--c-netral-utama)}
+.st-grup.lalu{background:#F3EFFA;color:#4A2C8A}
+.st-sisa{font-size:1.08rem;font-weight:800;color:var(--c-biru-gelap)}
+.st-sisa small{display:block;font-size:.72rem;font-weight:600;color:var(--c-netral-utama)}
+.st-bln.akum b{font-size:.74rem;line-height:1.15;color:#4A2C8A}
+.rin-akum{display:inline-block;margin-bottom:4px;padding:2px 8px;border-radius:999px;background:#EDE7F6;color:#4A2C8A;font-size:.7rem;font-weight:800}
+/* Menu Admin 2/3: label pendek (Catat - Rekap - Profil) di HP */
+.lb-h{display:none}
+@media (max-width:560px){#v-catat .menu .lb-p{display:none}#v-catat .menu .lb-h{display:inline}}
+.tg-baris{display:block;font-size:.8rem;font-weight:600;line-height:1.35}
+.tg-baris.lalu{font-weight:800}
