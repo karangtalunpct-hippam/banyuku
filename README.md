@@ -1,6 +1,6 @@
-# HIPPAM Tirta Kencana - Deploy 50 (Netlify)
+# HIPPAM Tirta Kencana - Deploy 53 (Netlify)
 
-Situs statis ini dibuat dari template Blogger `HIPPAM-50.xml`, sudah bersih dari
+Situs statis ini dibuat dari template Blogger `HIPPAM-53.xml`, sudah bersih dari
 skrip/markup khusus Blogger (`b:skin`, `b:widget`, `b:section`, `CDATA`, `expr:`).
 Tidak ada ketergantungan ke Blogger sama sekali - murni HTML + CSS + JS.
 
@@ -17,6 +17,9 @@ Tidak ada ketergantungan ke Blogger sama sekali - murni HTML + CSS + JS.
 3. Build command: kosongkan. Publish directory: `.` (root).
 4. Deploy. Tidak perlu proses build apa pun, semua file sudah statis.
 
-## Yang baru di deploy-50 (dibanding deploy-43)
-- Menu Akun (anggota): bagian "Hubungi CS / FAQ" kini punya kotak tersendiri (latar putih, border, sudut melengkung, bayangan) yang konsisten dengan Kartu Anggota/Tarif Air/Keamanan Akun.
-- Memperbaiki bug tampilan desktop: ikon Hubungi CS/FAQ sebelumnya terlihat meluap dan kotaknya menyatu dengan kotak menu Keluar di bawahnya - sekarang terpisah rapi, berlaku untuk mode HP maupun desktop.
+## Yang baru di deploy-53 (dibanding deploy-44)
+- Menu Status anggota: kartu besar merinci tunggakan per tahun; tab Belum Lunas dikelompokkan per tahun, tab Semua memuat rincian dan rekap; pemilih tab berbentuk kontrol segmen; tahun yang diakumulasi (2025) diatur di `TAHUN_AKUMULASI`.
+- Dashboard Admin 1: kartu Total Tunggakan = tahun lalu + tahun berjalan, dengan rincian per tahun.
+- Admin 2/3: menu HP berlabel Catat - Rekap - Profil; tahun tampil di pilihan bulan dan header; peringatan "dibuka tanggal 15"; spanduk peralihan tahun; judul cetak memakai tahun sheet.
+- Pembersihan kode tak terpakai (popover Bantuan, konstanta dan CSS sisa).
+- Pasangan GAS: GAS2-39 (peralihan ke sheet tahun depan mulai 15 Desember).
