@@ -45,7 +45,7 @@ const KET_PENGELUARAN = [
 const bulanBerjalan = new Date().getMonth();
 /* Pengontrolan meter dilakukan di akhir bulan untuk tagihan bulan berikutnya (dirilis tanggal 1).
    Mulai tanggal ini, pilihan bulan awal di halaman pencatat otomatis bulan depan. Isi 32 untuk menonaktifkan. */
-const HARI_CATAT_BULAN_DEPAN = 15;
+const HARI_CATAT_BULAN_DEPAN = 25;
 let tahunCatat = new Date().getFullYear();     // tahun sheet DataPetugas yang dipakai (server memilih; akhir Desember bisa tahun depan)
 const bulanCatatAwal = () => { const d = new Date(); if (tahunCatat > d.getFullYear()) return 0; return (d.getDate() >= HARI_CATAT_BULAN_DEPAN && d.getMonth() < 11) ? d.getMonth() + 1 : d.getMonth(); };
 
@@ -64,7 +64,7 @@ let kredAdmin = null;     // { user, sandi } admin yang sedang login (hanya di m
    KONFIGURASI SERVER (Google Apps Script Web App)
    Isi dengan URL Web App (akhiran /exec) hasil Terapkan > Deployment baru di Apps Script.
    ===================================================================== */
-const URL_BASE_ANGGOTA = 'https://script.google.com/macros/s/AKfycbwO5Dwego9RRSbSauuDocP3eRupgxYx6Pb3QMJfVwyzsbBzLIp3wPM7iKgNFkUmC9zIJw/exec';   // login anggota (action login_warga), ganti password (action ganti_password)
+URL_BASE_ANGGOTA = 'https://script.google.com/macros/s/AKfycbwO5Dwego9RRSbSauuDocP3eRupgxYx6Pb3QMJfVwyzsbBzLIp3wPM7iKgNFkUmC9zIJw/exec';   // login anggota (action login_warga), ganti password (action ganti_password)
 const URL_ADMIN = 'https://script.google.com/macros/s/AKfycbwfd4iLdd3edKPWfpPdZuafjw-Ulh5WOx1QTXrT6MfOBuFdsb2V1_FWFEhwlxA0kXlaKA/exec';
 const URL_ADMIN23 = URL_ADMIN, URL_ADMIN1 = URL_ADMIN, URL_PW_ADMIN123 = URL_ADMIN;
 /* Alamat situs untuk tautan di QR struk (halaman verifikasi). Kosong = alamat situs yang sedang dibuka anggota.
@@ -176,6 +176,7 @@ function pindahLayar(id){
   if (id === 'v-admin') pemanasanServer();
   tutupInfo();
   sembunyikanSandi();
+  tutupBantuan();
   document.querySelectorAll('.layar').forEach(l => l.classList.remove('aktif'));
   document.getElementById(id).classList.add('aktif');
   document.body.dataset.layar = id;
@@ -248,6 +249,7 @@ document.getElementById('form-login-admin').addEventListener('submit', async e =
 });
 
 function keluar(){
+  tutupBantuan();
   tutupInfo();
   if (Object.keys(draft).length && !confirm('Ada perubahan yang belum disimpan. Tetap keluar?')) return;
   anggotaLogin = null;
@@ -263,6 +265,7 @@ function keluar(){
 /* =====================================================================
    BAGIAN C : DASHBOARD ANGGOTA
    ===================================================================== */
+const SINGKAT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 let anggotaLogin = null;
 let DATA = { nama:'', id:'', bulan:[], tahunan:[] };
 
@@ -368,6 +371,7 @@ function animasiPemakaian(){      // batang tumbuh bertahap; dipanggil saat rend
 }
 const IK_CEK = '<path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.8 7.2 19.4 5.8z"/>';
 const IK_AWAS = '<path d="M12 2 1 21h22zM11 9h2v6h-2zm0 7h2v2h-2z"/>';
+const IK_JEMPOL = '<path d="M2 10h4v11H2zm6 11h9.4a2 2 0 0 0 2-1.6l1.4-7a2 2 0 0 0-2-2.4H14l.9-4.1A2.5 2.5 0 0 0 12.5 3L8 10z"/>';
 function setKartu(id, warna, ikon, judul, nilai, ket){
   const k = document.getElementById(id);
   k.className = 'kartu-pem kartu-lebar ' + warna;
@@ -382,6 +386,7 @@ const semuaBulan = () => DATA.tahunan.reduce((h, t) => h.concat(t.bulan), []);
 const tunggakanList = () => semuaBulan().filter(b => !b.depan && tunggakanDari(b) > 0);
 const dendaDari = b => (b.berjalan ? 0 : DENDA);                 // bulan berjalan belum dikenai denda
 const jumlahBayar = b => tunggakanDari(b) + dendaDari(b);
+const labelBulan = b => (b.tahun !== DATA.tahunAktif ? b.nama + ' ' + b.tahun : b.nama);
 
 function renderRingkasDasar(){
   const ini = DATA.bulan[bulanBerjalan];
@@ -431,6 +436,7 @@ document.querySelectorAll('#filter-status button').forEach(b => b.addEventListen
 
 const TAHUN_AKUMULASI = [2025];     // tahun yang datanya diakumulasi di bulan Desember (tampil satu baris "Akumulasi"); tahun lain tampil per bulan
 const akumulasi = b => TAHUN_AKUMULASI.indexOf(b.tahun) >= 0;
+const tahunLalu = b => b.tahun < DATA.tahunAktif;
 function ringkasTahun(daftar){
   const per = {}; daftar.forEach(b => { per[b.tahun] = (per[b.tahun] || 0) + jumlahBayar(b); });
   return Object.keys(per).sort().map(t => ({ tahun:+t, jumlah:per[t] }));
@@ -457,6 +463,18 @@ function renderStatus(){
     if (per.length > 1 || per[0].tahun !== DATA.tahunAktif)
       document.querySelector('#kartu-status .ket').insertAdjacentHTML('beforeend', '<span class="ket-tahun">' + per.map(p => 'Tahun ' + p.tahun + ': ' + rp(p.jumlah)).join(' · ') + '</span>');
   }
+
+  /* chip: tahun lalu dihitung sendiri; Belum/Kurang/Bulan ini hanya tahun berjalan -> jumlah chip = jumlah bulan */
+  const lalu = daftarT.filter(tahunLalu), kini = daftarT.filter(b => !tahunLalu(b));
+  const nKurang = kini.filter(b => b.dibayar > 0).length;
+  const nIni = kini.filter(b => b.dibayar <= 0 && b.berjalan).length;
+  const nBelum = kini.length - nKurang - nIni;
+  const thLalu = [...new Set(lalu.map(b => b.tahun))].join(' & ');
+  document.getElementById('ringkas-status').innerHTML =
+    (lalu.length ? `<span class="chip-st lalu">Tagihan ${thLalu} · ${lalu.length} bln</span>` : '') +
+    (nBelum ? `<span class="chip-st belum">${nBelum} Belum Bayar</span>` : '') +
+    (nKurang ? `<span class="chip-st kurang">${nKurang} Kurang Bayar</span>` : '') +
+    (nIni ? `<span class="chip-st ini">${nIni} Bulan ini</span>` : '');
 
   const adaDenda = DENDA > 0;
   const aDenda = document.getElementById('arti-denda'); aDenda.hidden = !adaDenda;
@@ -683,6 +701,39 @@ function inisialNama(nama){
   const kata = String(nama || '').trim().split(/\s+/).filter(w => /^[A-Za-z\u00C0-\u024F]/.test(w));
   return ((kata[0] ? kata[0].charAt(0) : '') + (kata[1] ? kata[1].charAt(0) : '')).toUpperCase() || '?';
 }
+/* ---------- Bantuan (WhatsApp petugas), tombol di pojok kanan atas header ---------- */
+function renderBantuan(){
+  const pop = document.getElementById('bantuan-pop');
+  const anggota = !!anggotaLogin;
+  const sendiri = anggota ? 0 : (petugas === PETUGAS[3] ? 3 : 2);              // peran admin yang sedang login
+  const utama = anggota ? waAdminArea() : (sendiri === 3 ? 2 : 3);               // anggota: admin area; admin: rekan petugas lain
+  [2, 3].forEach(r => {
+    const no = r === 3 ? WA_ADMIN3 : WA_ADMIN2;
+    pop.querySelector('.wa-no[data-wa="' + r + '"]').textContent = no ? no : 'Nomor belum diisi';
+    pop.querySelector('.hl-area[data-wa="' + r + '"]').textContent = anggota ? (r === utama ? 'Area Anda' : '') : (r === sendiri ? 'Anda' : '');
+    pop.querySelector('.hl-wa[data-wa="' + r + '"]').classList.toggle('utama', r === utama);
+  });
+}
+function bukaBantuan(btn){
+  const pop = document.getElementById('bantuan-pop');
+  if (!pop.hidden){ tutupBantuan(); return; }
+  renderBantuan();
+  const r = btn.getBoundingClientRect();
+  pop.style.top = Math.round(r.bottom + 8) + 'px';
+  pop.style.right = Math.max(10, Math.round(window.innerWidth - r.right)) + 'px';
+  pop.hidden = false;
+  const tinggi = pop.offsetHeight;
+  if (r.bottom + 8 + tinggi > window.innerHeight - 10) pop.style.top = Math.max(10, Math.round(r.top - tinggi - 8)) + 'px';   // tidak muat di bawah tombol: tampil di atasnya
+  btn.setAttribute('aria-expanded', 'true');
+}
+function tutupBantuan(){
+  const pop = document.getElementById('bantuan-pop');
+  if (pop) pop.hidden = true;
+  document.querySelectorAll('.btn-bantuan').forEach(b => b.setAttribute('aria-expanded', 'false'));
+}
+document.addEventListener('click', e => { if (!e.target.closest('#bantuan-pop') && !e.target.closest('.btn-bantuan')) tutupBantuan(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupBantuan(); });
+window.addEventListener('scroll', tutupBantuan, { passive:true });
 function bukaWA(r){
   const nomor = rapikanWA(r === 3 ? WA_ADMIN3 : WA_ADMIN2);
   if (!nomor){ tampilToast('Nomor WhatsApp Admin ' + r + ' belum diisi.'); return; }
@@ -690,6 +741,7 @@ function bukaWA(r){
     ? 'Halo Admin ' + r + ' HIPPAM Tirta Kencana, saya ' + DATA.nama + ' (ID ' + DATA.id + ').'
     : 'Halo Admin ' + r + ' HIPPAM Tirta Kencana, saya ' + ((kredAdmin && kredAdmin.nama) || 'petugas') + (petugas ? ' (' + petugas.nama + ')' : '') + '.';
   window.open('https://wa.me/' + nomor + '?text=' + encodeURIComponent(pesan), '_blank', 'noopener');
+  tutupBantuan();
 }
 function renderKartu(){
   document.getElementById('txtIdAktif').textContent = DATA.id;
@@ -839,13 +891,13 @@ async function mulaiCatat(role){
   filterCat = 'semua';
   const dipulihkan = pulihkanDraf();   // draf yang belum terkirim (mis. sinyal putus / halaman tertutup)
   document.getElementById('nama-admin').textContent = (kredAdmin && kredAdmin.nama) || petugas.nama;   // nama dari sheet UserAdmin
-  document.getElementById('area-admin').textContent = 'Area: ' + petugas.area + ' · Tahun ' + tahunCatat;
+  document.getElementById('area-admin').textContent = 'Area: ' + petugas.area + (tahunCatat !== new Date().getFullYear() ? ' · Tahun ' + tahunCatat : '');
   perbaruiIkonCatat();
   document.getElementById('cari-anggota').value = '';
   document.getElementById('rekap-head').textContent = 'Rekapitulasi Bulanan ' + petugas.pendek;
   ['bulan-input','bulan-rekap'].forEach(id => {
     const sel = document.getElementById(id);
-    sel.innerHTML = BULAN.map((n, i) => `<option value="${i}">${n} ${tahunCatat}</option>`).join('');
+    sel.innerHTML = BULAN.map((n, i) => `<option value="${i}">${n}</option>`).join('');
     sel.value = bulanCatatAwal();   // bulan yang sedang dicatat saat muat pertama
   });
   aktifkanTab('v-catat', 'input');
@@ -903,7 +955,7 @@ function perbaruiProgres(){
   const m = bulanInput(), y = ANGGOTA.length;
   const belum = ANGGOTA.filter(a => hitung(a, m, true).akhir === null);
   const x = y - belum.length, pct = y ? Math.round(x / y * 100) : 0;
-  document.getElementById('pc-bulan').textContent = BULAN[m] + ' ' + tahunCatat;
+  document.getElementById('pc-bulan').textContent = BULAN[m];
   document.getElementById('pc-teks').textContent = `sudah ${x} dari ${y} anggota (${pct}%)`;
   document.getElementById('pc-isi').style.width = pct + '%';
   document.getElementById('progres-cat').classList.toggle('selesai', y > 0 && !belum.length);
@@ -1051,24 +1103,8 @@ function isiBarisHitung(tr){
   tr.querySelector('.kebab').disabled = !diubah;
 }
 
-/* Peringatan pencatatan: bulan baru dibuka tanggal HARI_CATAT_BULAN_DEPAN bulan sebelumnya (hanya peringatan, tidak memblokir) + spanduk peralihan tahun */
-function infoCatatHtml(m){
-  const h = [];
-  const kal = new Date().getFullYear();
-  if (tahunCatat > kal) h.push('<div class="ic-info">Anda mencatat <b>tahun ' + tahunCatat + '</b>. Pencatatan tahun ' + (tahunCatat - 1) + ' sudah ditutup.</div>');
-  const buka = new Date(tahunCatat, m - 1, HARI_CATAT_BULAN_DEPAN);
-  const sekarang = new Date();
-  if (sekarang < buka) h.push('<div class="ic-peringatan"><b>Belum waktunya.</b> Pencatatan ' + BULAN[m] + ' ' + tahunCatat + ' dibuka mulai ' + buka.getDate() + ' ' + BULAN[buka.getMonth()] + ' ' + buka.getFullYear() + '.</div>');
-  return h.join('');
-}
-function perbaruiInfoCatat(){
-  const a = document.getElementById('info-catat-input'), b = document.getElementById('info-catat-rekap');
-  if (a) a.innerHTML = infoCatatHtml(bulanInput());
-  if (b) b.innerHTML = infoCatatHtml(Number(document.getElementById('bulan-rekap').value));
-}
 function renderInput(){
   const m = bulanInput();
-  perbaruiInfoCatat();
   const daftar = daftarTampil();
   if (halamanCatat > totalHalaman()) halamanCatat = totalHalaman();
   const mulai = (halamanCatat - 1) * PER_HALAMAN;
@@ -1207,7 +1243,6 @@ const tanggalPanjang = () => new Date().toLocaleDateString('id-ID', { day:'numer
 function renderRekapCatat(){
   if (!petugas) return;
   const m = Number(document.getElementById('bulan-rekap').value);
-  perbaruiInfoCatat();
   let totVol = 0, totHarga = 0;
   const baris = ANGGOTA.map((a, i) => {
     const h = hitung(a, m, false);
@@ -1225,11 +1260,11 @@ function renderRekapCatat(){
     : '<tr><td colspan="9" class="kosong">Tidak ada anggota pada area ini.</td></tr>';
   document.getElementById('foot-rekap-catat').innerHTML =
     `<tr><td colspan="5">Total (${ANGGOTA.length} anggota)</td><td class="c">${totVol}</td><td class="angka">${rp(totHarga)}</td><td class="kol-ceklist"></td><td class="kol-aksi"></td></tr>`;
-  const thn = tahunCatat;
+  const thn = new Date().getFullYear();
   document.getElementById('rk-pel').textContent = ANGGOTA.length;
   document.getElementById('rk-vol').textContent = totVol + ' m³';
   document.getElementById('rk-tag').textContent = rp(totHarga);
-  document.getElementById('periode-rekap').textContent = BULAN[m] + ' ' + tahunCatat;
+  document.getElementById('periode-rekap').textContent = BULAN[m];
   document.getElementById('judul-rekap').textContent = `REKAP PENCATATAN METER AIR - ${BULAN[m].toUpperCase()} ${thn}`;
   document.getElementById('petugas-rekap').textContent = `Petugas: ${petugas.nama} | ${petugas.area}`;
   document.getElementById('ttd-tempat').textContent = `${petugas.pendek}, ${tanggalPanjang()}`;
@@ -1262,7 +1297,7 @@ document.getElementById('isi-rekap-catat').addEventListener('click', e => {
 /* Lembar pencatatan (formulir kosong untuk dibawa ke lapangan) */
 function renderLembar(){
   const m = bulanInput();
-  const thn = tahunCatat;
+  const thn = new Date().getFullYear();
   const baris = ANGGOTA.map((a, i) => {
     const h = hitung(a, m, false);
     return `<tr><td>${i + 1}</td><td>${esc(a.id)}</td><td>${esc(a.nama)}</td><td class="c">${h.awal}</td><td class="c">${h.akhir === null ? '' : h.akhir}</td><td></td></tr>`;
@@ -1298,7 +1333,7 @@ function cetak(zona, namaBerkas){
   setTimeout(() => window.print(), 60);
 }
 function cetakHalaman(zona, pdf){
-  const thn = tahunCatat;
+  const thn = new Date().getFullYear();
   let nama = '';
   if (zona === 'struk'){
     renderStruk();
@@ -2021,6 +2056,7 @@ function selSisa(x, berjalan){
   if (x.sisa === 0) return '<span class="status lunas">✓ Lunas</span>' + tanda;
   return '<span class="sisa-ada">' + rp(x.sisa) + '</span> <small class="sisa-n">· ' + x.belumN + ' anggota</small>' + tanda;
 }
+const badgeLaporan = s => '<span class="status ' + (s === 'Lunas' ? 'lunas' : s === 'Belum Lunas' ? 'belum' : 'nol') + '">' + (s === 'Lunas' ? '✓ ' : '') + s + '</span>';
 
 /* ---------- BKU (Buku Kas Umum) ---------- */
 const PER_HAL_BKU = 5;
@@ -2545,6 +2581,7 @@ function renderInfo(){
 function bukaInfo(btn){
   const pop = $id('info-pop');
   if (!pop.hidden){ tutupInfo(); return; }
+  tutupBantuan();
   renderInfo();
   pop.hidden = false;
   tBukaInfo = Date.now();
